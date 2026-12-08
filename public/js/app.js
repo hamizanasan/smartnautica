@@ -178,6 +178,7 @@ function snToast({ id, type = 'info', title, message }) {
   const style = TOAST_STYLE[type] || 'info';
   const el = document.createElement('div');
   el.className = `sn-toast sn-toast-${style}`;
+  if (id) el.dataset.notifId = id;
   el.setAttribute('role', style === 'alert' ? 'alert' : 'status');
   el.innerHTML = `
     <svg class="sn-toast-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -191,7 +192,7 @@ function snToast({ id, type = 'info', title, message }) {
     if (el.classList.contains('leaving')) return;
     el.classList.add('leaving');
     setTimeout(() => el.remove(), 240);
-    if (id) fetch(`/api/notifications/${id}/read`, { method: 'POST' }).catch(() => {});
+    if (id) snMarkRead(id);
   };
   el.querySelector('.sn-toast-close').addEventListener('click', dismiss);
   // Weather warnings stay until the captain dismisses them
@@ -234,6 +235,8 @@ function snRenderBell({ unread, list }) {
     count.textContent = unread > 9 ? '9+' : String(unread);
     if (unread && was !== count.textContent) { count.classList.remove('is-pop'); void count.offsetWidth; count.classList.add('is-pop'); }
   }
+  const all = document.getElementById('snReadAll');
+  if (all && !all.dataset.busy) all.disabled = !unread;
   if (!box) return;
   box.innerHTML = list.length ? list.map(n => `
     <button type="button" class="sn-notif ${n.is_read ? '' : 'is-unread'}" data-id="${n.id}">
@@ -358,11 +361,51 @@ window.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('.sn-notif.is-unread');
     if (!b) return;
     b.classList.remove('is-unread');
-    fetch(`/api/notifications/${b.dataset.id}/read`, { method: 'POST' }).then(snPollNotifications);
+    snMarkRead(b.dataset.id).then(snPollNotifications);
   });
   const all = document.getElementById('snReadAll');
-  if (all) all.addEventListener('click', () => fetch('/api/notifications/read-all', { method: 'POST' }).then(snPollNotifications));
+  if (all) all.addEventListener('click', snMarkAllRead);
 });
+
+// Mark all read: the bell and the open toasts clear at once; if the server refuses, the bell is restored from it
+function snMarkAllRead() {
+  const all = document.getElementById('snReadAll');
+  if (!all || all.dataset.busy) return;
+  all.dataset.busy = '1';
+  all.disabled = true;
+  const count = document.querySelector('.sn-bell-count');
+  if (count) { count.hidden = true; count.textContent = '0'; }
+  document.querySelectorAll('#snNotifList .sn-notif.is-unread').forEach(b => b.classList.remove('is-unread'));
+  document.querySelectorAll('.sn-toast[data-notif-id]').forEach(t => { t.classList.add('leaving'); setTimeout(() => t.remove(), 240); });
+  snReadRequest('/api/notifications/read-all')
+    .catch(err => snToast({ type: 'error', title: 'Could not mark notifications as read', message: err.message }))
+    .finally(() => { delete all.dataset.busy; snPollNotifications(); });
+}
+
+// Read state is saved in the session cookie as well as on the server, so read requests go one at a time (each
+// reply's cookie includes the one before) and ids closed together (toasts timing out at once) share a request
+let _readChain = Promise.resolve(), _readIds = new Set(), _readBatch = null;
+function snReadRequest(url, body) {
+  const run = () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+    .then(r => { if (!r.ok) throw new Error(r.status === 401 ? 'Your session has ended. Sign in again.' : `HTTP ${r.status}`); });
+  const p = _readChain.then(run);
+  _readChain = p.catch(() => {});
+  return p;
+}
+function snMarkRead(id) {
+  _readIds.add(Number(id));
+  if (!_readBatch) {
+    _readBatch = new Promise(resolve => setTimeout(resolve, 60)).then(() => {
+      const ids = [..._readIds];
+      _readIds = new Set();
+      _readBatch = null;
+      const sent = [];
+      for (let i = 0; i < ids.length; i += 50) sent.push(snReadRequest('/api/notifications/read', { ids: ids.slice(i, i + 50) }));
+      return Promise.all(sent);
+    }).catch(() => {});
+  }
+  return _readBatch;
+}
 
 // ── Floating quick actions (captain and crew) ────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {

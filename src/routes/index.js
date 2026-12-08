@@ -231,10 +231,30 @@ router.get('/api/voyages/active', requireAuth, (req, res) => {
     access.canView(access.opRole(db.prepare('SELECT * FROM sts_operations WHERE id = ?').get(s.id), req.session.userId, role))));
 });
 
-// Notifications (shown as slide-up toasts)
+// Notifications (shown as slide-up toasts and in the bell menu)
+//
+// What the user has read is stored in the database and also in their signed session cookie: "read up to" the
+// newest notification when they marked all read, plus the ids read one at a time since then. On Vercel every
+// server instance works on its own copy of the database, so a change made on one is not seen by the others;
+// the cookie comes with every request, so a notification marked read stays read whichever instance answers.
+const NOTIF_IDS_KEPT = 100;
+function seenBy(req) {
+  const upTo = Number(req.session.notifUpTo) || 0;
+  const ids = new Set(Array.isArray(req.session.notifIds) ? req.session.notifIds : []);
+  return n => !!n.is_read || n.id <= upTo || ids.has(n.id);
+}
+function rememberRead(req, id) {
+  const upTo = Number(req.session.notifUpTo) || 0;
+  if (!(id > upTo)) return;
+  const ids = (Array.isArray(req.session.notifIds) ? req.session.notifIds : []).filter(x => x > upTo && x !== id);
+  req.session.notifIds = [...ids, id].slice(-NOTIF_IDS_KEPT);
+}
+const unreadOf = (req, rows) => { const seen = seenBy(req); return rows.filter(n => !seen(n)); };
+
 router.get('/api/notifications', requireAuth, (req, res) => {
-  res.json(db.prepare(`SELECT id, type, title, message, created_at FROM notifications
-    WHERE user_id = ? AND is_read = 0 ORDER BY id DESC LIMIT 5`).all(req.session.userId));
+  const rows = db.prepare(`SELECT id, type, title, message, created_at, is_read FROM notifications
+    WHERE user_id = ? AND is_read = 0 ORDER BY id DESC`).all(req.session.userId);
+  res.json(unreadOf(req, rows).slice(0, 5).map(({ is_read, ...n }) => n));
 });
 // Bell menu: the latest notifications, read or not
 // A captain's vessel edit carries its audit record: the captain's details and every field, before and after
@@ -248,17 +268,39 @@ router.get('/api/notifications/recent', requireAuth, (req, res) => {
       const change = vesselEdit.changeDetail({ vessel_change_id, change_vessel_id, change_vessel_name, change_vessel_imo, change_fields, change_actor, change_at });
       return change ? { ...n, change } : n;
     });
-  const unread = db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0').get(req.session.userId).n;
+  const seen = seenBy(req);
+  list.forEach(n => { n.is_read = seen(n) ? 1 : 0; });
+  const unread = unreadOf(req, db.prepare('SELECT id, is_read FROM notifications WHERE user_id = ? AND is_read = 0').all(req.session.userId)).length;
   // Stop orders the captain still has to acknowledge, shown as a pop-up that cannot be dismissed
   const holds = req.session.userRole === 'captain' ? voyage.pendingStopAcks(req.session.userId) : [];
   res.json({ unread, list, holds });
 });
 router.post('/api/notifications/read-all', requireAuth, (req, res) => {
   db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0').run(req.session.userId);
+  const newest = db.prepare('SELECT MAX(id) AS id FROM notifications WHERE user_id = ?').get(req.session.userId).id || 0;
+  req.session.notifUpTo = Math.max(Number(req.session.notifUpTo) || 0, newest);
+  req.session.notifIds = [];
+  res.json({ ok: true, unread: 0 });
+});
+// Mark some read: { ids: [..] }. The page sends the ids closed together in one request, so replies cannot
+// overwrite each other's cookie. Only the user's own rows change; remembered ids only affect what this user sees.
+function markRead(req, ids) {
+  const upd = db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?');
+  db.transaction(() => ids.forEach(id => upd.run(id, req.session.userId)))();
+  ids.forEach(id => rememberRead(req, id));
+}
+router.post('/api/notifications/read', requireAuth, (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body && req.body.ids) ? req.body.ids : []).map(Number))];
+  if (!ids.length || ids.length > 50 || !ids.every(id => Number.isInteger(id) && id > 0)) {
+    return res.status(400).json({ error: 'Give the ids of up to 50 notifications.' });
+  }
+  markRead(req, ids);
   res.json({ ok: true });
 });
 router.post('/api/notifications/:id/read', requireAuth, (req, res) => {
-  db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?').run(req.params.id, req.session.userId);
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Unknown notification' });
+  markRead(req, [id]);
   res.json({ ok: true });
 });
 

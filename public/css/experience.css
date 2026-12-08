@@ -197,6 +197,7 @@ body.sn-theme-admin .sn-nav-icon-btn.sn-nav-about { border-radius: 999px; }
   color: var(--sn-accent-ink); font: 600 0.85rem var(--font-sans); text-decoration: none;
 }
 .sn-link-btn:hover { text-decoration: underline; }
+.sn-link-btn:disabled { color: var(--sn-faint); cursor: default; text-decoration: none; }
 .sn-notif-panel { width: min(380px, calc(100vw - 32px)); }
 .sn-notif-list { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .sn-notif {
