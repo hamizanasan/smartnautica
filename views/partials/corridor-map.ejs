@@ -1,0 +1,103 @@
+<%#
+  The Malaysian corridor map (About page): an inline SVG drawn from src/services/corridorMap.js.
+  Locals: map (the service), zones (map.layout(...) output in list order, each with .sail legs), sel (the zone
+  shown first). Styles: public/css/about.css (.ab-map). Behaviour: the script at the foot of views/about/index.ejs.
+  Pick a zone (its marker or the list) and the sea routes from its nearest ports draw in, a small ship on each.
+%>
+<%
+  const V = map.view;
+  const typeName = { offshore: 'Offshore', open_sea: 'Open sea', sheltered: 'Sheltered', port_vicinity: 'Port vicinity', narrow_channel: 'Narrow channel' };
+  const shown = zones.find(z => z.n === sel);
+  const origins = shown ? shown.sail.map(l => l.port) : [];
+%>
+<figure class="ab-map" id="abMap" data-selected="<%= sel %>" data-w="<%= V.width %>" data-h="<%= V.height %>">
+  <div class="ab-map-frame">
+    <div class="ab-map-canvas">
+      <svg class="ab-map-svg" viewBox="0 0 <%= V.width %> <%= V.height %>" role="group" aria-labelledby="abMapTitle abMapDesc" focusable="false">
+        <title id="abMapTitle">Map of the Malaysian corridor</title>
+        <desc id="abMapDesc">Peninsular Malaysia, Sarawak and Sabah with their main ports, Kuala Lumpur and Mount Kinabalu, the shipping corridor between them, and <%= zones.length %> STS zones numbered as in the list below the map. Choosing a zone shows the sea routes from its nearest ports.</desc>
+        <defs>
+          <%# A small ship in profile for the port routes, in the line's colour %>
+          <symbol id="abShipGlyph" viewBox="0 0 20 14"><path d="M1 8.5h18l-3.2 4.5H4.6z M5.5 3.5h7v4h-7z M7.5 0.5h2.2v3H7.5z"/></symbol>
+          <%# Soft edges: land and the corridor fade out toward every side, so the map melts into the page
+              with no frame or corner. Two masks, across and down; markers and labels sit outside them. %>
+          <linearGradient id="abFadeX"><stop offset="0" stop-color="#000"/><stop offset="0.06" stop-color="#fff"/><stop offset="0.94" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <linearGradient id="abFadeY" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+          <mask id="abMaskX" maskUnits="userSpaceOnUse" x="0" y="0" width="<%= V.width %>" height="<%= V.height %>"><rect width="<%= V.width %>" height="<%= V.height %>" fill="url(#abFadeX)"/></mask>
+          <mask id="abMaskY" maskUnits="userSpaceOnUse" x="0" y="0" width="<%= V.width %>" height="<%= V.height %>"><rect width="<%= V.width %>" height="<%= V.height %>" fill="url(#abFadeY)"/></mask>
+        </defs>
+
+        <%# The sea is the page itself: no water is painted %>
+        <g mask="url(#abMaskX)"><g mask="url(#abMaskY)">
+          <path class="ab-map-other" d="<%= map.land.other %>"/>
+          <path class="ab-map-my" d="<%= map.land.malaysia %>"/>
+          <path class="ab-map-route" d="<%= map.route %>"/>
+        </g></g>
+
+        <g class="ab-map-areas" aria-hidden="true">
+          <% map.areas.forEach(a => { %>
+            <text class="ab-map-<%= a.kind %>" x="<%= a.x %>" y="<%= a.y %>" text-anchor="middle"<%- a.rotate ? ` transform="rotate(${a.rotate} ${a.x} ${a.y})"` : '' %>><%= a.name %></text>
+          <% }) %>
+        </g>
+
+        <%# Sea routes from each zone's nearest ports, one set per zone; only the chosen set shows %>
+        <g class="ab-map-links" aria-hidden="true">
+          <% zones.filter(z => z.inView).forEach(z => { %>
+            <g class="ab-link-set<%= z.n === sel ? ' is-shown' : '' %>" data-zone="<%= z.n %>" data-ports="<%= z.sail.map(l => l.port).join('|') %>">
+              <% z.sail.forEach((l, k) => { %><path class="ab-link" d="<%= l.d %>" pathLength="1" style="--k:<%= k %>"/><% }) %>
+              <% z.sail.forEach((l, k) => { %>
+                <g class="ab-link-ship" style="--k:<%= k %>" transform="translate(<%= l.mid.x %> <%= l.mid.y %>)">
+                  <circle r="8"/><use href="#abShipGlyph" x="-5.5" y="-4" width="11" height="7.7"/>
+                </g>
+              <% }) %>
+            </g>
+          <% }) %>
+        </g>
+
+        <g class="ab-map-places" aria-hidden="true">
+          <% map.places.forEach(p => { %>
+            <g class="ab-place ab-place-<%= p.kind %><%= origins.includes(p.name) ? ' is-origin' : '' %>" data-name="<%= p.name %>">
+              <% if (p.kind === 'landmark') { %>
+                <path class="ab-place-mark" d="M<%= p.x %>,<%= (p.y - 6).toFixed(1) %>L<%= (p.x + 5.5).toFixed(1) %>,<%= (p.y + 4).toFixed(1) %>L<%= (p.x - 5.5).toFixed(1) %>,<%= (p.y + 4).toFixed(1) %>Z"/>
+              <% } else { %>
+                <circle class="ab-place-mark" cx="<%= p.x %>" cy="<%= p.y %>" r="3.6"/>
+              <% } %>
+              <text class="ab-place-label" x="<%= p.label.x %>" y="<%= p.label.y %>" text-anchor="<%= p.label.anchor %>"><%= p.name %></text>
+            </g>
+          <% }) %>
+        </g>
+
+        <%# STS zones last, so they sit on top: pin at the true position, a leader, and the numbered marker %>
+        <g class="ab-map-zones">
+          <% zones.filter(z => z.inView).forEach(z => {
+               const near = z.sail[0]; %>
+            <g class="ab-zone<%= z.n === sel ? ' is-active' : '' %>" data-n="<%= z.n %>" data-name="<%= z.name %>"
+               data-meta="<%= z.region %> · <%= typeName[z.zone_type] || z.zone_type %> · <%= z.depth_m %> m"
+               data-near="<%= near ? `${near.port} · ${map.duration(near.hours)} by sea` : '' %>"
+               data-bx="<%= z.badge.x %>" data-by="<%= z.badge.y %>"
+               role="button" tabindex="0" aria-pressed="<%= z.n === sel %>" aria-label="Zone <%= z.n %>, <%= z.name %>: show sailing times from the nearest ports">
+              <line class="ab-zone-leader" x1="<%= z.pin.x %>" y1="<%= z.pin.y %>" x2="<%= z.end.x %>" y2="<%= z.end.y %>"/>
+              <circle class="ab-zone-pin" cx="<%= z.pin.x %>" cy="<%= z.pin.y %>" r="3.5"/>
+              <g class="ab-zone-badge" style="transform-origin:<%= z.badge.x %>px <%= z.badge.y %>px">
+                <circle class="ab-zone-beat" cx="<%= z.badge.x %>" cy="<%= z.badge.y %>" r="10.5"/>
+                <circle cx="<%= z.badge.x %>" cy="<%= z.badge.y %>" r="10.5"/>
+                <text x="<%= z.badge.x %>" y="<%= (z.badge.y + 3.8).toFixed(1) %>" text-anchor="middle"><%= z.n %></text>
+              </g>
+            </g>
+          <% }) %>
+        </g>
+      </svg>
+      <%# The label box for the zone in view: its name and the nearest port by sea (filled in by the script) %>
+      <div class="ab-map-tip" role="status" hidden></div>
+    </div>
+  </div>
+  <figcaption class="ab-map-legend">
+    <span class="ab-map-hint">Swipe the map sideways to see Sarawak and Sabah →</span>
+    <span><i class="ab-key ab-key-zone" aria-hidden="true"></i>STS zone</span>
+    <span><i class="ab-key ab-key-port" aria-hidden="true"></i>Port</span>
+    <span><i class="ab-key ab-key-landmark" aria-hidden="true"></i>Landmark</span>
+    <span><i class="ab-key ab-key-route" aria-hidden="true"></i>Shipping corridor</span>
+    <span><i class="ab-key ab-key-link" aria-hidden="true"></i>Sea route from port</span>
+    <small>Coastlines: Natural Earth</small>
+  </figcaption>
+</figure>

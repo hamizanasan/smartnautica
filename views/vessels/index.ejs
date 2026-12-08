@@ -1,0 +1,179 @@
+<%
+  const isAdmin = user.role === 'admin';
+  const statusLabel = label.vessel;
+%>
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div class="sn-head-with-icon">
+      <span class="sn-head-icon"><%- icon(isAdmin ? 'ship' : 'search', { size: 26 }) %></span>
+      <div>
+        <h1 class="sn-page-title"><%= isAdmin ? 'Fleet Registry' : 'Search Engine' %></h1>
+        <div class="sn-page-sub"><%= isAdmin ? 'Every vessel registered in SmartNautica' : user.role === 'crew' ? 'The vessel you serve on' : 'Search and manage your registered vessels' %></div>
+      </div>
+    </div>
+    <% if (user.role === 'captain') { %>
+      <a href="/vessels/create" class="sn-btn sn-btn-primary"><%- icon('plus') %>Register Vessel</a>
+    <% } %>
+  </div>
+
+  <form method="GET" action="/vessels" class="sn-search" role="search" id="vesselSearch">
+    <label class="sn-search-field">
+      <%- icon('search', { size: 20 }) %>
+      <span class="sr-only">Search vessels</span>
+      <input type="search" name="q" value="<%= query %>" id="vesselQuery" autocomplete="off"
+        placeholder="Name, IMO, MMSI, call sign, type, flag or owner" aria-describedby="vesselCount">
+      <kbd class="sn-kbd" aria-hidden="true">/</kbd>
+    </label>
+    <div class="sn-chips" role="radiogroup" aria-label="Filter by status">
+      <label class="sn-chip"><input type="radio" name="status" value="" <%= !filterStatus ? 'checked' : '' %>><span>All</span></label>
+      <% statuses.forEach(s => { %>
+        <label class="sn-chip"><input type="radio" name="status" value="<%= s %>" <%= filterStatus === s ? 'checked' : '' %>><span><%- icon(label.VESSEL_ICON[s] || 'info', { size: 16, cls: 'sn-vstatus-icon sn-vstatus-' + s }) %><%= statusLabel(s) %></span></label>
+      <% }) %>
+    </div>
+    <noscript><button class="sn-btn sn-btn-ghost" type="submit"><%- icon('filter') %>Filter</button></noscript>
+  </form>
+
+  <div class="sn-result-bar">
+    <span id="vesselCount" aria-live="polite">
+      <% if (query || filterStatus) { %>
+        <strong><%= vessels.length %></strong> of <%= total %> vessel<%= total !== 1 ? 's' : '' %> match<%= vessels.length === 1 ? 'es' : '' %>
+        <% if (query) { %>“<%= query %>”<% } %><% if (filterStatus) { %> · <%= statusLabel(filterStatus) %><% } %>
+      <% } else { %>
+        <strong><%= vessels.length %></strong> vessel<%= vessels.length !== 1 ? 's' : '' %>
+      <% } %>
+    </span>
+    <% if (query || filterStatus) { %><a href="/vessels" class="sn-link-btn"><%- icon('x', { size: 14 }) %>Clear search</a><% } %>
+  </div>
+
+  <% if (vessels.length > 0) { %>
+    <div class="sn-table-wrap sn-card sn-card-static" style="padding:0">
+      <table class="sn-table" id="vesselTable">
+        <thead>
+          <tr>
+            <th>Vessel</th>
+            <th>IMO Number</th>
+            <th>Type</th>
+            <th>Flag</th>
+            <th>Status</th>
+            <th>Position</th>
+            <th>Speed</th>
+            <th><span class="sr-only">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% vessels.forEach(v => { %>
+            <tr class="sn-row-link" data-href="/vessels/<%= v.id %>"
+              data-search="<%= [v.name, v.imo_number, String(v.imo_number).replace(/\D/g, ''), v.mmsi, v.call_sign, v.vessel_type, v.flag_state, v.owner_company, v.owner_name, v.owner_full_name].filter(Boolean).join(' ').toLowerCase() %>"
+              data-status="<%= v.status %>">
+              <td>
+                <div class="sn-cell-vessel">
+                  <span class="sn-cell-icon"><%- icon('ship', { size: 18 }) %></span>
+                  <div>
+                    <div class="sn-cell-title" data-hl><%= v.name %></div>
+                    <div class="sn-cell-sub" data-hl><%= v.owner_company || '—' %><%= isAdmin ? ` · @${v.owner_name}` : '' %></div>
+                  </div>
+                </div>
+              </td>
+              <td class="sn-mono" data-hl><%= v.imo_number %></td>
+              <td data-hl><%= v.vessel_type || '—' %></td>
+              <td data-hl><%= v.flag_state || '—' %></td>
+              <td><%- vesselBadge(v.status) %></td>
+              <td class="sn-cell-muted">
+                <% if (v.current_lat != null && v.current_lng != null) { %>
+                  <%= parseFloat(v.current_lat).toFixed(3) %>°, <%= parseFloat(v.current_lng).toFixed(3) %>°
+                <% } else { %>—<% } %>
+              </td>
+              <td><%= v.current_speed_knots ? v.current_speed_knots + ' kn' : '—' %></td>
+              <td><a href="/vessels/<%= v.id %>" class="sn-btn sn-btn-ghost sn-btn-sm">View<%- icon('chevron-right', { size: 14 }) %></a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="sn-empty sn-card sn-card-static" id="vesselNoMatch" hidden>
+      <span class="sn-empty-icon"><%- icon('compass', { size: 40 }) %></span>
+      <div class="sn-empty-title">No vessel matches “<span id="vesselNoMatchQ"></span>”</div>
+      <div class="sn-empty-text">Try part of the name, the 7-digit IMO number, or clear the status filter.</div>
+    </div>
+  <% } else { %>
+    <div class="sn-empty sn-card sn-card-static">
+      <span class="sn-empty-icon"><%- icon(query || filterStatus ? 'compass' : 'anchor', { size: 40 }) %></span>
+      <% if (query || filterStatus) { %>
+        <div class="sn-empty-title">No vessel matches<%= query ? ` “${query}”` : '' %><%= filterStatus ? ` with status ${statusLabel(filterStatus).toLowerCase()}` : '' %></div>
+        <div class="sn-empty-text">Try part of the name, the 7-digit IMO number, or clear the filters.</div>
+        <a href="/vessels" class="sn-btn sn-btn-ghost" style="margin-top:16px"><%- icon('x') %>Clear search</a>
+      <% } else { %>
+        <div class="sn-empty-title">No vessels yet</div>
+        <% if (user.role === 'captain') { %>
+          <a href="/vessels/create" class="sn-btn sn-btn-primary" style="margin-top:16px"><%- icon('plus') %>Register your first vessel</a>
+        <% } else if (user.role === 'crew') { %>
+          <div class="sn-empty-text">You are not assigned to a vessel yet. Ask your captain to add you on their vessel's page, using your username @<%= user.username %>.</div>
+        <% } %>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+// Live search: rows filter as you type; the form still works server-side without JavaScript
+(function () {
+  const form = document.getElementById('vesselSearch');
+  const input = document.getElementById('vesselQuery');
+  const table = document.getElementById('vesselTable');
+  const count = document.getElementById('vesselCount');
+  const none = document.getElementById('vesselNoMatch');
+  if (!form || !input) return;
+
+  // Status chips reload with the server filter (the total and URL stay in step)
+  form.querySelectorAll('input[name="status"]').forEach(r => r.addEventListener('change', () => form.submit()));
+  // "/" focuses the search box, like most search engines
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && document.activeElement === input && input.value) { input.value = ''; apply(); }
+  });
+  if (!table) return;
+
+  const rows = Array.from(table.tBodies[0].rows);
+  rows.forEach(r => r.querySelectorAll('[data-hl]').forEach(el => { el.dataset.raw = el.textContent; }));
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function apply() {
+    const raw = input.value.trim().toLowerCase();
+    const terms = raw.replace(/^imo\s*/, '').split(/\s+/).filter(Boolean);
+    let shown = 0;
+    rows.forEach(r => {
+      const ok = terms.every(t => r.dataset.search.includes(t));
+      r.hidden = !ok;
+      if (ok) shown++;
+      r.querySelectorAll('[data-hl]').forEach(el => {
+        const text = el.dataset.raw;
+        el.innerHTML = terms.length ? esc(text).replace(new RegExp('(' + terms.map(t => reEsc(esc(t))).join('|') + ')', 'gi'), '<mark>$1</mark>') : esc(text);
+      });
+    });
+    table.closest('.sn-table-wrap').hidden = shown === 0;
+    none.hidden = shown !== 0;
+    document.getElementById('vesselNoMatchQ').textContent = input.value.trim();
+    const total = <%= total %>;
+    count.innerHTML = terms.length
+      ? '<strong>' + shown + '</strong> of ' + total + ' vessel' + (total !== 1 ? 's' : '') + ' match' + (shown === 1 ? 'es' : '')
+      : '<strong>' + rows.length + '</strong> of ' + total + ' vessel' + (total !== 1 ? 's' : '');
+    const url = new URL(location.href);
+    raw ? url.searchParams.set('q', input.value.trim()) : url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  }
+  // Rows on the page are already narrowed by the server query; a broader query goes back to the server
+  const serverQ = input.value.trim().toLowerCase();
+  let t, t2;
+  input.addEventListener('input', () => {
+    clearTimeout(t); clearTimeout(t2);
+    t = setTimeout(apply, 80);
+    if (serverQ && !input.value.trim().toLowerCase().includes(serverQ)) t2 = setTimeout(() => form.submit(), 450);
+  });
+  form.addEventListener('submit', e => { e.preventDefault(); apply(); });
+  if (input.value.trim()) apply();
+
+  // Whole row opens the vessel
+  rows.forEach(r => r.addEventListener('click', e => { if (!e.target.closest('a, button')) location.href = r.dataset.href; }));
+})();
+</script>

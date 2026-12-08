@@ -1,0 +1,22 @@
+<%#
+  About Us loader: the ship from Ship.json (LottieFiles), redrawn as inline SVG animated by CSS
+  (public/css/about.css), so it needs no player library and paints with the first frame. One drawing, two
+  palettes from the theme: blue for captain and crew (Ship.json), yellow for admin (Ship (1).json).
+  Colours come from --ship-* tokens, not the markup.
+  Layers from the bottom up, in the Lottie's own 200 × 200 units:
+    funnel · bridge · hull (two halves rocking ±4°) · a cover in the page colour that hides the hull's
+    waterline · the wave, clipped to its 116 × 40 window and running left one 39.2-unit swell at a time.
+  The script that lifts it is at the foot of views/about/index.ejs.
+%>
+<div class="ab-loader" id="abLoader" role="status" aria-live="polite">
+  <svg class="ab-ship" viewBox="30 36 140 128" width="148" height="135" aria-hidden="true" focusable="false">
+    <defs><clipPath id="abSeaClip"><rect x="42" y="129" width="116" height="40"/></clipPath></defs>
+    <g class="ab-ship-funnel"><path transform="translate(83 42)" d="M34 33L34 5.74C34 4.22 33.4 2.76 32.34 1.68C31.28 0.6 29.83 0 28.33 0L5.66 0C4.16 0 2.72 0.61 1.66 1.69C0.6 2.77 0 4.23 0 5.75L0 33Z"/></g>
+    <g class="ab-ship-bridge"><path transform="translate(65 65)" d="M33.73 33.49C34.15 33.4 34.57 33.49 35 33.49L35 33.36C35.43 33.34 35.86 33.38 36.28 33.47L70 40.97L70 5.84C70 4.29 69.38 2.81 68.29 1.71C67.2 0.61 65.72 0 64.17 0L5.83 0C4.28 0 2.8 0.62 1.71 1.71C0.62 2.8 0 4.29 0 5.84L0 41Z"/></g>
+    <g class="ab-ship-hull-a"><path transform="translate(-29 -23)" d="M56.74 0.04L4.54 11.69C3.72 11.87 2.96 12.24 2.29 12.75C1.62 13.26 1.07 13.92 0.68 14.66C0.29 15.4 0.06 16.22 0.01 17.06C-0.04 17.9 0.1 18.75 0.41 19.53L9.4 42.32C9.83 43.41 10.57 44.33 11.53 44.99C12.49 45.65 13.63 46 14.79 46L58 46L58 0.04C57.58 0.04 57.16 -0.05 56.74 0.04Z"/></g>
+    <g class="ab-ship-hull-b"><path transform="translate(-29 -23)" d="M57.3 14.72C56.91 13.98 56.37 13.32 55.71 12.81C55.05 12.3 54.28 11.94 53.47 11.75L1.28 0.12C0.86 0.03 0.43 -0.02 0 0L0 46L43.21 46C44.37 46 45.51 45.65 46.47 45C47.43 44.35 48.17 43.42 48.6 42.34L57.59 19.6C57.9 18.81 58.04 17.97 57.99 17.13C57.94 16.29 57.7 15.46 57.3 14.72Z"/></g>
+    <g class="ab-ship-cover"><rect class="ab-ship-sea" x="25" y="131" width="151" height="43"/></g>
+    <g clip-path="url(#abSeaClip)"><g class="ab-ship-wave"><path d="M0 0c9.8 0 9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6s9.8 6 19.6 6s9.8-6 19.6-6v8c-9.8 0-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6s-9.8 6-19.6 6s-9.8-6-19.6-6z"/></g></g>
+  </svg>
+  <span class="ab-loader-text">Setting course<span class="sr-only"> to About SmartNautica</span>…</span>
+</div>

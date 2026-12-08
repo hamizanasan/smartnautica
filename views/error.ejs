@@ -1,0 +1,17 @@
+<% const code = typeof statusCode !== 'undefined' ? statusCode : 404; %>
+<div class="sn-error">
+  <div class="sn-error-card">
+    <span class="sn-error-icon"><%- icon(code === 403 ? 'lock' : code >= 500 ? 'storm' : 'compass', { size: 44 }) %></span>
+    <div class="sn-error-code"><%= code %></div>
+    <h1 class="sn-error-title"><%= typeof message !== 'undefined' ? message : 'Something went wrong' %></h1>
+    <p class="sn-error-text">
+      <%= code === 403 ? 'Your account does not have access to this page. If you need it, ask an administrator.'
+        : code >= 500 ? 'The server ran into a problem. Try again in a moment.'
+        : 'This page is off the chart. Check the address, or head back to the dashboard.' %>
+    </p>
+    <div class="sn-error-actions">
+      <a href="/dashboard" class="sn-btn sn-btn-primary"><%- icon('helm') %>Back to Dashboard</a>
+      <a href="javascript:history.back()" class="sn-btn sn-btn-ghost" data-no-transition><%- icon('arrow-left') %>Go back</a>
+    </div>
+  </div>
+</div>

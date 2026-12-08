@@ -1,0 +1,135 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">STS Operations</div>
+      <div class="sn-page-sub"><% if (ops.length) { %><%= ops.length %> operation<%= ops.length === 1 ? '' : 's' %><%= isAdmin ? '' : ' with your ' + (user.role === 'crew' ? 'ship' : 'ships') %> · <%= counts.active || 0 %> active · <%= counts.hold || 0 %> on hold · <%= counts.completed || 0 %> completed<% } else { %>Ship-to-Ship transfer operations in the SEA maritime corridor<% } %></div>
+    </div>
+    <% if (user.role === 'captain') { %>
+      <a href="/operations/create" class="sn-btn sn-btn-primary"><%- icon('plus') %>New STS operation</a>
+    <% } %>
+  </div>
+
+  <% if (ops.length) {
+    const STATUS = { active: 'Active', pending: 'Pending', suspended: 'On hold', completed: 'Completed', cancelled: 'Cancelled' };
+    const phaseText = op => ['completed', 'cancelled'].includes(op.status) ? 'Ended'
+      : (!op.rdv_phase || op.rdv_phase === 'idle') ? 'Not planned' : op.rdv_phase === 'complete' ? 'Complete'
+      : (phases.find(p => p.id === op.rdv_phase) || { label: op.rdv_phase }).label;
+    const chips = [['', 'All', ops.length], ['active', 'Active', counts.active || 0], ['pending', 'Pending', counts.pending || 0],
+                   ['hold', 'On hold', counts.hold || 0], ['completed', 'Completed', counts.completed || 0]];
+  %>
+    <!-- Filter chips and search beside the table (Proximity, Jakob); at most 5 chips (Miller); every role -->
+    <section class="sa-card" aria-label="All STS operations">
+      <header class="sa-card-head sa-ops-tools">
+        <div class="sa-chips" role="group" aria-label="Filter by status">
+          <% chips.forEach(([key, label, count]) => { %>
+            <button type="button" class="sa-chip" data-status="<%= key %>" aria-pressed="<%= filterStatus === key ? 'true' : 'false' %>"><%= label %> <span><%= count %></span></button>
+          <% }) %>
+        </div>
+        <label class="sa-search">
+          <%- icon('search', { size: 16 }) %><span class="sr-only">Search operations</span>
+          <input type="search" id="opSearch" placeholder="Search ship, cargo or #" value="<%= query %>" autocomplete="off">
+        </label>
+      </header>
+      <div class="sa-table-wrap">
+        <table class="sa-table sa-ops" id="opTable">
+          <thead><tr><th>Op</th><th>Vessels</th><% if (!isAdmin) { %><th>My role</th><% } %><th>Cargo</th><th class="sa-right">Volume</th><th>Phase</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody>
+            <% ops.forEach(op => { const hold = op.paused_at != null || op.status === 'suspended'; const st = hold ? 'suspended' : op.status; %>
+              <tr class="sa-rowlink<%= hold ? ' is-hold' : '' %>" data-href="/operations/<%= op.id %>" data-status="<%= hold ? 'hold' : op.status %>"
+                  data-search="<%= ['#' + op.id, op.id, op.initiator_name, op.partner_name, op.cargo_type, op.location_name].filter(Boolean).join(' ').toLowerCase() %>">
+                <td class="sa-num">#<%= op.id %></td>
+                <td><a href="/operations/<%= op.id %>"><%= op.initiator_name %> ↔ <%= op.partner_name || 'TBD' %></a></td><% if (!isAdmin) { %><td><%= op.myRole %></td><% } %>
+                <td><%= op.cargo_type || '—' %></td>
+                <td class="sa-right sa-num"><%= op.cargo_volume_mt ? Number(op.cargo_volume_mt).toLocaleString('en-US') + ' MT' : '—' %></td>
+                <td class="<%= hold ? '' : ['completed', 'cancelled'].includes(op.status) ? 'sa-muted' : '' %>"><%= phaseText(op) %></td>
+                <td><span class="sn-badge sn-badge-<%= st %>"><%= op.paused_at != null ? 'Stopped' : STATUS[st] || st %></span></td>
+                <td class="sa-muted"><%= fmt.date(op.created_at) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <div class="sa-empty" id="opNone" hidden><%- icon('compass', { size: 28 }) %><span>No operation matches.</span></div>
+      </div>
+      <p class="sa-note" id="opCount" aria-live="polite"></p>
+    </section>
+    <script>
+    (function () {
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#opTable tbody tr'));
+      var input = document.getElementById('opSearch'), status = <%- JSON.stringify(filterStatus) %>;
+      function apply() {
+        var terms = input.value.trim().toLowerCase().replace(/^sts\s*/, '').split(/\s+/).filter(Boolean), n = 0;
+        rows.forEach(function (r) {
+          var ok = (!status || r.dataset.status === status) && terms.every(function (t) { return r.dataset.search.indexOf(t) !== -1; });
+          r.hidden = !ok; if (ok) n++;
+        });
+        document.getElementById('opNone').hidden = n !== 0;
+        document.getElementById('opTable').hidden = n === 0;
+        document.getElementById('opCount').textContent = 'Showing ' + n + ' of ' + rows.length + ' · open operations first · click a row to open it';
+        document.querySelectorAll('.sa-chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.status === status ? 'true' : 'false'); });
+        var u = new URL(location.href);
+        status ? u.searchParams.set('status', status) : u.searchParams.delete('status');
+        input.value.trim() ? u.searchParams.set('q', input.value.trim()) : u.searchParams.delete('q');
+        history.replaceState(null, '', u);
+      }
+      document.querySelectorAll('.sa-chip').forEach(function (c) { c.addEventListener('click', function () { status = c.dataset.status; apply(); }); });
+      input.addEventListener('input', apply);
+      rows.forEach(function (tr) { tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = tr.dataset.href; }); });
+      apply();
+    })();
+    </script>
+  <% } else if (ops && ops.length > 0) { %>
+    <div class="sn-op-list">
+      <% ops.forEach(op => { %>
+        <a href="/operations/<%= op.id %>" class="sn-op-link fade-in">
+          <div class="sn-op-row">
+
+            <span class="sn-status-dot sn-status-<%= op.status %>" title="<%= op.status %>" aria-hidden="true"></span>
+
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                <span style="font-weight:700;font-size:0.95rem;color:white"><%= op.initiator_name %></span>
+                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#0ea5e9" stroke-width="2" style="flex-shrink:0">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                </svg>
+                <span style="font-weight:700;font-size:0.95rem;color:white"><%= op.partner_name || 'TBD' %></span>
+              </div>
+              <div style="font-size:0.78rem;color:#64748b">
+                <%= op.location_name || 'Custom position' %>
+                <% if (op.rendezvous_lat && op.rendezvous_lng) { %>
+                  · <%= parseFloat(op.rendezvous_lat).toFixed(2) %>°, <%= parseFloat(op.rendezvous_lng).toFixed(2) %>°
+                <% } %>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:2rem;flex-shrink:0">
+              <div style="text-align:center">
+                <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;letter-spacing:0.06em">Status</div>
+                <span class="sn-badge sn-badge-<%= op.status %>"><%= label.operation(op.status, op.paused_at) %></span>
+              </div>
+              <div style="text-align:center">
+                <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;letter-spacing:0.06em">Created</div>
+                <div style="font-size:0.82rem;color:white;font-weight:500">
+                  <%= fmt.date(op.created_at) %>
+                </div>
+              </div>
+            </div>
+
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#334155" stroke-width="2" style="flex-shrink:0">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+            </svg>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="sn-card" style="text-align:center;padding:4rem 2rem">
+      <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 1rem;color:#334155">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+      </svg>
+      <div style="font-size:1rem;font-weight:600;color:#475569;margin-bottom:0.5rem">No operations found</div>
+      <% if (user.role === 'captain') { %>
+        <a href="/operations/create" class="sn-btn sn-btn-primary" style="margin-top:1rem"><%- icon('plus') %>Initiate First STS Operation</a>
+      <% } %>
+    </div>
+  <% } %>
+</div>

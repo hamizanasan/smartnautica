@@ -1,0 +1,176 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">Initiate STS Operation</div>
+      <div class="sn-page-sub">Configure a Ship-to-Ship transfer operation</div>
+    </div>
+    <a href="/operations" class="sn-btn sn-btn-ghost">← Back</a>
+  </div>
+
+  <%
+    const fd = typeof formData !== 'undefined' && formData ? formData : {};
+    const er = typeof errors !== 'undefined' && errors ? errors : {};
+    const val = f => fd[f] == null ? '' : fd[f];
+    const inv = f => er[f] ? ' is-invalid' : '';
+    const aria = f => er[f] ? 'aria-invalid="true" aria-describedby="err-' + f + '"' : '';
+  %>
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="sn-alert sn-alert-error mb-3" role="alert"><%= error %></div>
+  <% } %>
+
+  <div class="grid-2" style="gap:1.5rem">
+    <div class="sn-card">
+      <form method="POST" action="/operations" id="stsForm" novalidate>
+        <div class="sn-req-note" style="margin-bottom:0.75rem">Fields marked <span class="sn-req">*</span> are required</div>
+
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin-bottom:1rem">Vessels</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+          <div class="sn-form-group">
+            <label class="sn-label" for="initiator_vessel_id">Initiating Vessel <span class="sn-req" aria-hidden="true">*</span></label>
+            <select class="sn-select<%= inv('initiator_vessel_id') %>" id="initiator_vessel_id" name="initiator_vessel_id" required <%- aria('initiator_vessel_id') %>>
+              <option value="">Your vessel...</option>
+              <% vessels.forEach(v => { %>
+                <option value="<%= v.id %>" <%= String(v.id) === val('initiator_vessel_id') ? 'selected' : '' %>><%= v.name %> (<%= v.imo_number %>)</option>
+              <% }) %>
+            </select>
+            <div class="sn-field-error" id="err-initiator_vessel_id"><%= er.initiator_vessel_id || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="partner_vessel_id">Partner Vessel <span class="sn-req" aria-hidden="true">*</span></label>
+            <select class="sn-select<%= inv('partner_vessel_id') %>" id="partner_vessel_id" name="partner_vessel_id" required <%- aria('partner_vessel_id') %>>
+              <option value="">Partner vessel...</option>
+              <% if (allVessels) allVessels.forEach(v => { %>
+                <option value="<%= v.id %>" <%= String(v.id) === val('partner_vessel_id') ? 'selected' : '' %>><%= v.name %> (<%= v.imo_number %>)<%= v.owner_id === user.id ? ' · your fleet' : ' · ' + v.owner %></option>
+              <% }) %>
+            </select>
+            <div class="sn-field-error" id="err-partner_vessel_id"><%= er.partner_vessel_id || '' %></div>
+            <div class="sn-form-hint">Another company's vessel joins only after its master accepts.</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin:1rem 0">Meeting Point</div>
+
+        <div class="sn-form-group mb-3">
+          <label class="sn-label" for="location_id">Known STS Location</label>
+          <select class="sn-select<%= inv('location_id') %>" id="location_id" name="location_id" <%- aria('location_id') %>>
+            <option value="">Custom position (pick on map)</option>
+            <% locations.forEach(l => { %>
+              <option value="<%= l.id %>" data-lat="<%= l.coordinates_lat %>" data-lng="<%= l.coordinates_lng %>" <%= String(l.id) === val('location_id') ? 'selected' : '' %>>
+                <%= l.name %> — <%= l.region %>
+              </option>
+            <% }) %>
+          </select>
+          <div class="sn-field-error" id="err-location_id"><%= er.location_id || '' %></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:0.75rem">
+          <div class="sn-form-group">
+            <label class="sn-label" for="rendezvous_lat">Latitude (°N)</label>
+            <input class="sn-input<%= inv('rendezvous_lat') %>" type="number" id="rendezvous_lat" name="rendezvous_lat" step="0.00001" placeholder="5.28000" value="<%= val('rendezvous_lat') %>" <%- aria('rendezvous_lat') %>>
+            <div class="sn-field-error" id="err-rendezvous_lat"><%= er.rendezvous_lat || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="rendezvous_lng">Longitude (°E)</label>
+            <input class="sn-input<%= inv('rendezvous_lng') %>" type="number" id="rendezvous_lng" name="rendezvous_lng" step="0.00001" placeholder="115.24000" value="<%= val('rendezvous_lng') %>" <%- aria('rendezvous_lng') %>>
+            <div class="sn-field-error" id="err-rendezvous_lng"><%= er.rendezvous_lng || '' %></div>
+          </div>
+        </div>
+
+        <div id="locationName" style="font-size:0.75rem;color:#0ea5e9;margin-bottom:1rem">
+          Click map or select a named STS location above. Leave both empty to meet halfway on the sea route.
+        </div>
+
+        <div class="divider"></div>
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin:1rem 0">Cargo Details</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+          <div class="sn-form-group">
+            <label class="sn-label" for="cargo_type">Cargo Type</label>
+            <input class="sn-input<%= inv('cargo_type') %>" type="text" id="cargo_type" name="cargo_type" placeholder="Crude Oil" maxlength="60" value="<%= val('cargo_type') %>" <%- aria('cargo_type') %>>
+            <div class="sn-field-error" id="err-cargo_type"><%= er.cargo_type || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="cargo_volume_mt">Volume (MT)</label>
+            <input class="sn-input<%= inv('cargo_volume_mt') %>" type="number" id="cargo_volume_mt" name="cargo_volume_mt" placeholder="50000" step="any" min="1" max="600000" value="<%= val('cargo_volume_mt') %>" <%- aria('cargo_volume_mt') %>>
+            <div class="sn-field-error" id="err-cargo_volume_mt"><%= er.cargo_volume_mt || '' %></div>
+          </div>
+        </div>
+
+        <div class="sn-form-group mb-3">
+          <label class="sn-label" for="notes">Notes</label>
+          <textarea class="sn-textarea<%= inv('notes') %>" id="notes" name="notes" placeholder="Special instructions..." maxlength="1000" <%- aria('notes') %>><%= val('notes') %></textarea>
+          <div class="sn-field-error" id="err-notes"><%= er.notes || '' %></div>
+        </div>
+
+        <div style="display:flex;gap:1rem;justify-content:flex-end">
+          <a href="/operations" class="sn-btn sn-btn-ghost">Cancel</a>
+          <button class="sn-btn sn-btn-primary" type="submit">Create Operation</button>
+        </div>
+      </form>
+    </div>
+
+    <div>
+      <div class="sn-card" style="padding:1rem;margin-bottom:1rem">
+        <div style="font-size:0.8rem;font-weight:600;color:white;margin-bottom:0.75rem">Select Meeting Point — click the sea or an STS zone</div>
+        <div id="locationPickerMap" class="sn-wx sn-wx-card" data-wx-mount data-wx-mode="pick"></div>
+        <script src="/js/weather-map.js"></script>
+      </div>
+      <div class="sn-card sn-card-sm" style="background:rgba(14,165,233,0.06)">
+        <div style="font-size:0.75rem;font-weight:600;color:#0ea5e9;margin-bottom:6px">STS Safety Guidelines</div>
+        <ul style="font-size:0.78rem;color:#64748b;line-height:1.8;padding-left:1rem">
+          <li>Wave height above 2.0 m: no mooring or transfer</li>
+          <li>Wind above 20 kn: caution · above 30 kn: abort</li>
+          <li>Visibility under 0.5 NM: suspend</li>
+          <li>SmartNautica blocks Mooring and Transfer when live weather at the rendezvous is over these limits</li>
+        </ul>
+        <a href="/weather" style="color:#0ea5e9;text-decoration:none;font-size:0.8rem;display:block;margin-top:8px">
+          Check current weather →
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Editing a field clears the server's message for it
+document.querySelectorAll('#stsForm .is-invalid').forEach(function(el) {
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function() {
+    var ids = (el.id === 'rendezvous_lat' || el.id === 'rendezvous_lng') ? ['rendezvous_lat', 'rendezvous_lng'] : [el.id];
+    ids.forEach(function(id) {
+      var f = document.getElementById(id), msg = document.getElementById('err-' + id);
+      if (f) { f.classList.remove('is-invalid'); f.removeAttribute('aria-invalid'); }
+      if (msg) msg.textContent = '';
+    });
+  }, { once: true });
+});
+var _firstBad = document.querySelector('#stsForm .is-invalid');
+if (_firstBad) _firstBad.focus();
+
+document.getElementById('location_id').addEventListener('change', function() {
+  const opt = this.options[this.selectedIndex];
+  const lat = opt.dataset.lat;
+  const lng = opt.dataset.lng;
+  if (lat && lng) {
+    document.getElementById('rendezvous_lat').value = lat;
+    document.getElementById('rendezvous_lng').value = lng;
+    document.getElementById('locationName').textContent = '✓ ' + opt.text;
+    var picker = document.getElementById('locationPickerMap');
+    if (picker && picker._wx) picker._wx.pickAt(Number(lat), Number(lng), { name: opt.text.trim() });
+  }
+});
+
+// Clicking the weather map fills the coordinates and reports the STS safety there right now
+document.getElementById('locationPickerMap').addEventListener('wx:pick', function(e) {
+  var d = e.detail;
+  document.getElementById('rendezvous_lat').value = d.lat.toFixed(5);
+  document.getElementById('rendezvous_lng').value = d.lng.toFixed(5);
+  var select = document.getElementById('location_id');
+  if (d.zone && d.zone.id) select.value = String(d.zone.id);
+  else if (!d.zone) select.value = '';
+  var where = d.zone ? d.zone.name : 'Custom point ' + d.lat.toFixed(3) + '°, ' + d.lng.toFixed(3) + '°';
+  var safety = d.safety ? ' · ' + d.safety.label + ' now (wind ' + Math.round(d.weather.wind) + ' kn, waves ' +
+    (isNaN(d.weather.wave) ? '—' : d.weather.wave.toFixed(1) + ' m') + ')' : '';
+  document.getElementById('locationName').textContent = '✓ ' + where + safety;
+});
+</script>

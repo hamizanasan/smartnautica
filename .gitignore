@@ -1,0 +1,54 @@
+# ── Secrets: never commit ──────────────────────────────────────────────
+.env
+.env.*
+.env.local
+.env*.local
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+secrets.json
+secrets.*.json
+credentials.json
+service-account*.json
+*.secret
+
+# ── Dependencies ───────────────────────────────────────────────────────
+node_modules/
+
+# ── SQLite working files (the .db files themselves are committed) ──────
+*.db-wal
+*.db-shm
+*.db-journal
+
+# ── Build output, caches, coverage ─────────────────────────────────────
+dist/
+build/
+coverage/
+.nyc_output/
+.cache/
+.vercel/
+
+# ── Python ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Logs ───────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+
+# ── OS and editor files ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

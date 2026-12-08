@@ -1,0 +1,137 @@
+<%#
+  Captain edits the details of their own vessel (step 1 of 2). Submitting does not save: it opens the review
+  page, where the captain confirms the changes. Rules: src/services/vesselEdit.js (server), vessel-validate.js
+  (the same rules, live in the browser). Position and status are reported on the vessel page instead.
+  Locals: vessel, form, errors, error (summary), notice.
+%>
+<%
+  const errs = errors || {};
+  const val = k => form[k] == null ? '' : form[k];
+  const invalid = k => errs[k] ? ' is-invalid' : '';
+  const aria = k => 'aria-describedby="err-' + k + '"' + (errs[k] ? ' aria-invalid="true"' : '');
+  const types = [['Tanker', 'Tanker'], ['Bulk Carrier', 'Bulk Carrier'], ['Container Ship', 'Container Ship'], ['LNG Carrier', 'LNG Carrier'],
+    ['VLCC', 'VLCC (Very Large Crude Carrier)'], ['Chemical Tanker', 'Chemical Tanker'], ['Offshore Supply', 'Offshore Supply Vessel'], ['General Cargo', 'General Cargo']];
+  const fuels = [['HFO', 'HFO (Heavy Fuel Oil)'], ['MDO', 'MDO (Marine Diesel Oil)'], ['MGO', 'MGO (Marine Gas Oil)']];
+  // [key, label, required, attributes, placeholder]
+  const text = (k, label, req, attrs, ph) => ({ k, label, req, attrs, ph });
+  const sections = [
+    ['Vessel Identity', [
+      text('name', 'Vessel Name', true, 'maxlength="60"', 'MV Pacific Star'),
+      text('imo_number', 'IMO Number', true, 'autocomplete="off"', 'IMO 9781011'),
+      text('mmsi', 'MMSI', false, 'inputmode="numeric" maxlength="9"', '533120101'),
+      text('call_sign', 'Call Sign', false, 'maxlength="7" autocapitalize="characters"', '9MRV2'),
+    ]],
+    ['Vessel Details', [
+      { k: 'vessel_type', label: 'Vessel Type', req: true, options: types },
+      text('flag_state', 'Flag State', false, 'maxlength="56"', 'Malaysia'),
+      text('owner_company', 'Owner / Company', false, 'maxlength="100"', 'MISC Berhad'),
+      text('home_port', 'Home Port', false, 'maxlength="60"', 'Labuan'),
+      text('year_built', 'Year Built', false, 'inputmode="numeric" maxlength="4"', '2018'),
+      text('gross_tonnage', 'Gross Tonnage (GT)', false, 'inputmode="decimal"', '85000'),
+      text('deadweight_tonnage', 'Deadweight (DWT)', false, 'inputmode="decimal"', '160000'),
+    ]],
+    ['Engine &amp; Propulsion', [
+      text('engine_power_kw', 'Engine Power (kW)', true, 'inputmode="decimal"', '15000'),
+      text('max_speed_knots', 'Max Speed (knots)', true, 'inputmode="decimal"', '14.5'),
+      { k: 'fuel_type', label: 'Fuel Type', req: true, options: fuels },
+    ]],
+  ];
+%>
+<div class="sn-page sn-page-sm sn-page-center">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">Edit <%= vessel.name %></div>
+      <div class="sn-page-sub">Step 1 of 2 · Change the details, then review them before anything is saved</div>
+    </div>
+    <a href="/vessels/<%= vessel.id %>" class="sn-btn sn-btn-ghost">← Back</a>
+  </div>
+
+  <% if (notice) { %><div class="sn-alert sn-alert-info mb-3" role="status"><%= notice %></div><% } %>
+  <div class="sn-alert sn-alert-error mb-3" id="formSummary" role="alert"<%= error ? '' : ' hidden' %>><%= error || '' %></div>
+
+  <div class="sn-card sn-card-static">
+    <p class="sn-req-note">Fields marked <span class="sn-req">*</span> are required. Position and status are reported on the vessel page.</p>
+
+    <form method="POST" action="/vessels/<%= vessel.id %>/edit" id="vesselForm" novalidate data-year="<%= new Date().getFullYear() %>">
+      <% sections.forEach(([title, fields], si) => { %>
+        <% if (si) { %><div class="divider"></div><% } %>
+        <div class="sn-form-section">
+          <div class="sn-form-section-title"><%- title %></div>
+          <div class="sn-form-grid">
+            <% fields.forEach(f => { %>
+              <div class="sn-form-group">
+                <label class="sn-label" for="<%= f.k %>"><%= f.label %><% if (f.req) { %> <span class="sn-req" aria-hidden="true">*</span><% } %></label>
+                <% if (f.options) { %>
+                  <select class="sn-select<%= invalid(f.k) %>" id="<%= f.k %>" name="<%= f.k %>" data-stored="<%= stored[f.k] %>"<%= f.req ? ' required' : '' %> <%- aria(f.k) %>>
+                    <% if (f.k === 'vessel_type') { %><option value="">Select type...</option><% } %>
+                    <% f.options.forEach(([v, l]) => { %><option value="<%= v %>"<%= val(f.k) === v ? ' selected' : '' %>><%= l %></option><% }) %>
+                  </select>
+                <% } else { %>
+                  <input class="sn-input<%= invalid(f.k) %>" type="text" id="<%= f.k %>" name="<%= f.k %>" data-stored="<%= stored[f.k] %>"<%= f.req ? ' required' : '' %>
+                    value="<%= val(f.k) %>" placeholder="<%= f.ph %>" <%- f.attrs %> <%- aria(f.k) %>>
+                <% } %>
+                <div class="sn-field-error" id="err-<%= f.k %>"><%= errs[f.k] || '' %></div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+
+      <div class="sn-form-actions">
+        <a href="/vessels/<%= vessel.id %>" class="sn-btn sn-btn-ghost">Cancel</a>
+        <button class="sn-btn sn-btn-primary" type="submit"><%- icon('check', { size: 16 }) %>Review changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/vessel-validate.js"></script>
+<script>
+// Live checks with the same rules the server uses; the server also checks duplicates and the home port
+(function () {
+  var form = document.getElementById('vesselForm');
+  var summary = document.getElementById('formSummary');
+  var opts = { year: +form.dataset.year };
+  var fields = [].slice.call(form.querySelectorAll('input[name], select[name]'));
+  var touched = {};
+  fields.forEach(function (f) { if (f.classList.contains('is-invalid')) { touched[f.name] = true; f.dataset.server = '1'; } });
+  function values() { var v = {}; fields.forEach(function (f) { v[f.name] = f.value; }); return v; }
+  // As on the server: a value left as stored is not checked again, so an older record does not block the form
+  function unchanged(f) {
+    var a = f.value.trim(), b = f.dataset.stored || '';
+    if (f.name === 'imo_number') return SNVesselRules.normalizeImo(a) === SNVesselRules.normalizeImo(b) && a !== '';
+    if (a !== '' && b !== '' && !isNaN(a) && !isNaN(b)) return Number(a) === Number(b);
+    return a === b;
+  }
+  function check(all) {
+    var errors = SNVesselRules.validateVessel(all, opts);
+    fields.forEach(function (f) { if (unchanged(f)) delete errors[f.name]; });
+    return errors;
+  }
+  function show(errors) {
+    fields.forEach(function (f) {
+      var msg = touched[f.name] ? errors[f.name] || '' : '';
+      if (!msg && f.dataset.server === '1') return;   // keep a server-only message until the field is edited
+      document.getElementById('err-' + f.name).textContent = msg;
+      f.classList.toggle('is-invalid', !!msg);
+      if (msg) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid');
+    });
+  }
+  fields.forEach(function (f) {
+    var run = function () { touched[f.name] = true; show(check(values())); };
+    f.addEventListener('blur', run);
+    f.addEventListener('change', run);
+    f.addEventListener('input', function () { f.dataset.server = ''; if (touched[f.name]) show(check(values())); });
+  });
+  form.addEventListener('submit', function (e) {
+    fields.forEach(function (f) { touched[f.name] = true; });
+    show(check(values()));
+    var bad = fields.filter(function (f) { return f.classList.contains('is-invalid'); });
+    if (!bad.length) return;
+    e.preventDefault();
+    summary.textContent = bad.length + (bad.length > 1 ? ' fields need' : ' field needs') + ' fixing before you can review the changes.';
+    summary.hidden = false;
+    bad[0].focus();
+  });
+})();
+</script>

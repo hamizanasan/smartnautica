@@ -1,0 +1,386 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title"><%= vessel.name %></div>
+      <div class="sn-page-sub" style="display:flex;align-items:center;gap:8px">
+        <span>IMO: <%= vessel.imo_number %></span>
+        <span style="color:#334155">·</span>
+        <%- vesselBadge(vessel.status, { id: 'vesselStatusBadge' }) %>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem">
+      <a href="/vessels" class="sn-btn sn-btn-ghost"><%- icon('arrow-left') %>Fleet</a>
+      <% if (user.role === 'captain') { %>
+        <%# Only the vessel's own captain edits its details (checked again on the server) %>
+        <% if (vessel.owner_id === user.id) { %><a href="/vessels/<%= vessel.id %>/edit" class="sn-btn sn-btn-ghost"><%- icon('edit') %>Edit details</a><% } %>
+        <a href="/operations/create" class="sn-btn sn-btn-primary"><%- icon('sts') %>New STS Operation</a>
+      <% } else if (user.role === 'admin') { %>
+        <a href="/reports/vessel/<%= vessel.id %>.pdf" class="sn-btn sn-btn-primary" data-no-transition download><%- icon('download') %>Emission report (PDF)</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (typeof pageNotice !== 'undefined' && pageNotice) { %><div class="sn-alert sn-alert-success mb-3" role="status"><%= pageNotice %></div><% } %>
+
+  <div class="grid-2 mb-4">
+    <!-- Vessel Details -->
+    <div class="sn-card">
+      <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">Vessel Information</div>
+      <div style="display:flex;flex-direction:column;gap:0;font-size:1rem">
+        <% const info = [
+          ['Type', vessel.vessel_type],
+          ['Flag', vessel.flag_state],
+          ['Owner', vessel.owner_company],
+          ['IMO Number', vessel.imo_number],
+          ['MMSI', vessel.mmsi],
+          ['Call Sign', vessel.call_sign],
+          ['Gross Tonnage', vessel.gross_tonnage ? vessel.gross_tonnage.toLocaleString() + ' GT' : null],
+          ['Deadweight', vessel.deadweight_tonnage ? vessel.deadweight_tonnage.toLocaleString() + ' DWT' : null],
+          ['Year Built', vessel.year_built],
+          ['Engine Power', vessel.engine_power_kw ? vessel.engine_power_kw.toLocaleString() + ' kW' : null],
+          ['Max Speed', vessel.max_speed_knots ? vessel.max_speed_knots + ' kn' : null],
+          ['Fuel Type', vessel.fuel_type],
+          ['SFOC', vessel.sfoc ? vessel.sfoc + ' kg/kWh' : null],
+          ['Home Port', vessel.home_port],
+        ] %>
+        <% info.forEach(([label, val]) => { %>
+          <% if (val) { %>
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(14,165,233,0.07)">
+              <span style="color:#64748b"><%= label %></span>
+              <span style="color:white;font-weight:500"><%= val %></span>
+            </div>
+          <% } %>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Position & Emission summary -->
+    <div>
+      <div class="sn-card mb-3">
+        <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">Position</div>
+        <% if (vessel.current_lat && vessel.current_lng) { %>
+          <div style="display:flex;gap:1rem;margin-bottom:0.75rem">
+            <div style="flex:1;background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.15);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:0.7rem;color:#64748b">Latitude</div>
+              <div id="liveLat" style="font-size:1.1rem;font-weight:700;color:white"><%= parseFloat(vessel.current_lat).toFixed(4) %>°</div>
+            </div>
+            <div style="flex:1;background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.15);border-radius:8px;padding:10px;text-align:center">
+              <div style="font-size:0.7rem;color:#64748b">Longitude</div>
+              <div id="liveLng" style="font-size:1.1rem;font-weight:700;color:white"><%= parseFloat(vessel.current_lng).toFixed(4) %>°</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.75rem">
+            <div style="flex:1;text-align:center">
+              <div style="font-size:0.7rem;color:#64748b">Speed</div>
+              <div id="liveSpd" style="font-weight:700;color:#0ea5e9"><%= vessel.current_speed_knots || 0 %> kn</div>
+            </div>
+            <div style="flex:1;text-align:center">
+              <div style="font-size:0.7rem;color:#64748b">Heading</div>
+              <div id="liveHdg" style="font-weight:700;color:#0ea5e9"><%= vessel.current_heading ? vessel.current_heading + '°' : '—' %></div>
+            </div>
+          </div>
+        <% } else { %>
+          <div style="color:#475569;font-size:1rem">No position data</div>
+        <% } %>
+      </div>
+
+      <!-- Emission summary from most recent records -->
+      <div class="sn-card">
+        <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:0.75rem">Recent Emissions</div>
+        <% if (emissions && emissions.length > 0) { %>
+          <% const totalCO2 = emissions.reduce((s, e) => s + (e.adjusted_co2_kg || 0), 0) %>
+          <% const totalSaved = emissions.reduce((s, e) => s + (e.co2_saved_kg || 0), 0) %>
+          <div style="display:flex;gap:1rem;margin-bottom:0.75rem">
+            <div style="flex:1">
+              <div style="font-size:0.7rem;color:#64748b">CO₂ Emitted</div>
+              <div style="font-size:1.2rem;font-weight:700;color:#f59e0b"><%= (totalCO2/1000).toFixed(2) %> t</div>
+            </div>
+            <div style="flex:1">
+              <div style="font-size:0.7rem;color:#64748b">CO₂ Saved</div>
+              <div style="font-size:1.2rem;font-weight:700;color:#22c55e"><%= (totalSaved/1000).toFixed(2) %> t</div>
+            </div>
+          </div>
+          <a href="/emissions/history" class="sn-btn sn-btn-ghost sn-btn-sm">View All Records</a>
+        <% } else { %>
+          <div style="color:#475569;font-size:1rem">No emission records yet</div>
+          <a href="/emissions" class="sn-btn sn-btn-teal sn-btn-sm" style="margin-top:0.75rem;display:inline-flex">Calculate Emissions</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operations History -->
+  <% if (ops && ops.length > 0) { %>
+    <div class="sn-card mb-3">
+      <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">STS Operations History</div>
+      <div class="sn-table-wrap">
+        <table class="sn-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Partner Vessel</th>
+              <th>Status</th>
+              <th>Start Time</th>
+              <th>Cargo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% ops.forEach(op => { %>
+              <tr>
+                <td style="color:#64748b;font-size:0.8rem">#<%= op.id %></td>
+                <td style="color:white;font-weight:500"><%= op.partner_name || '—' %></td>
+                <td><span class="sn-badge sn-badge-<%= op.status %>"><%= label.operation(op.status, op.paused_at) %></span></td>
+                <td style="font-size:0.8rem;color:#94a3b8"><%= fmt.date(op.start_time) %></td>
+                <td style="color:#94a3b8"><%= op.cargo_type || '—' %></td>
+                <td><a href="/operations/<%= op.id %>" style="color:#0ea5e9;text-decoration:none;font-size:0.8rem">View →</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- MarineAI vessel analysis -->
+  <div class="sn-ai-panel mb-4">
+    <div class="sn-ai-header">
+      <%- include('../partials/marine-ai-mark') %>
+      <span class="sn-ai-title">MarineAI — Vessel Performance Analysis</span>
+      <span class="sn-ai-badge sn-ai-badge-offline">Loading...</span>
+    </div>
+    <div id="vesselAIContent"></div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    loadAIInsights('vesselAIContent', 'vessel', { vessel_id: <%= vessel.id %> });
+  });
+  </script>
+
+  <% const isOwner = user.role === 'captain' && vessel.owner_id === user.id; %>
+
+  <!-- Crew on board: the watch roster (src/services/crewRoster.js), listed for everyone, managed by the vessel's own captain -->
+  <%
+    const R = roster;
+    const spanAttr = spans => spans.map(s => s.join('-')).join(',');
+    const bar = spans => spans.map(([a, b]) => `<i style="left:${(a / 24 * 100).toFixed(3)}%;width:${((b - a) / 24 * 100).toFixed(3)}%"></i>`).join('');
+    const onCount = k => R.departments.reduce((n, d) => n + d.members.filter(m => m[k]).length, 0);
+    const PLAN = { sts: { name: 'STS transfer', note: 'Cargo watches 6 on, 6 off, so the cargo control room and the manifold are manned every hour; the deck party stands by for mooring and hoses.' },
+                   sea: { name: 'At sea', note: 'Three-watch system, 4 on and 8 off, with the day workers on 08–12 and 13–17.' } };
+    const removeBtn = c => isOwner ? `<form method="POST" action="/vessels/${vessel.id}/crew/${c.id}/remove"><button class="sn-btn sn-btn-ghost sn-btn-sm" type="submit" aria-label="Remove ${String(c.full_name || c.username).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])} from this vessel">Remove</button></form>` : '';
+  %>
+  <div class="sn-card mb-3 sn-roster" id="crew" data-plan="<%= R.mode %>" data-hour="<%= R.hour.toFixed(3) %>">
+    <div class="sn-roster-head">
+      <div>
+        <div class="sn-card-title" style="font-weight:600;color:white">Crew on Board</div>
+        <% if (R.total) { %>
+          <p class="sn-roster-meta">
+            <%= R.total %> crew ·
+            <% ['sts', 'sea'].forEach(k => { %><b data-plan-only="<%= k %>"><span data-on-count="<%= k %>"><%= onCount(k === 'sts' ? 'onSts' : 'onSea') %></span> on watch</b><% }) %>
+            at <time data-ship-time><%= R.time %></time> ship's time (UTC+8)
+          </p>
+        <% } %>
+      </div>
+      <% if (R.departments.length) { %>
+        <div class="sn-roster-plans" role="group" aria-label="Watch plan">
+          <% ['sts', 'sea'].forEach(k => { %>
+            <button type="button" data-plan-btn="<%= k %>" aria-pressed="<%= R.mode === k %>"><%= PLAN[k].name %><% if (R.mode === k) { %><small>in force</small><% } %></button>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+    <% if (crewNotice) { %><div class="sn-alert sn-alert-success mb-3" role="status"><%= crewNotice %></div><% } %>
+    <% if (crew.length) { %>
+      <% if (R.departments.length) { %>
+        <% ['sts', 'sea'].forEach(k => { %><p class="sn-roster-note" data-plan-only="<%= k %>"><%= PLAN[k].note %></p><% }) %>
+        <div class="sn-roster-grid">
+          <div class="sn-roster-colhead" aria-hidden="true">
+            <span>Crew</span>
+            <span class="sn-roster-scale"><% [0, 6, 12, 18, 24].forEach(h => { %><em style="left:<%= h / 24 * 100 %>%"><%= String(h).padStart(2, '0') %></em><% }) %></span>
+            <span>Station and duties</span>
+          </div>
+          <% R.departments.forEach(d => { %>
+            <h3 class="sn-roster-dept"><%= d.label %> <span><%= d.members.length %></span></h3>
+            <ul class="sn-roster-list">
+              <% d.members.forEach(m => { %>
+                <li class="sn-roster-row" data-sts="<%= spanAttr(m.sts) %>" data-sea="<%= spanAttr(m.sea) %>"<%= m.onSts ? ' data-on-sts' : '' %><%= m.onSea ? ' data-on-sea' : '' %>>
+                  <div class="sn-roster-who">
+                    <strong><%= m.full_name || m.username %></strong>
+                    <span class="sn-roster-rank"><%= m.rank %> · @<%= m.username %></span>
+                    <span class="sn-roster-tags"><span class="sn-roster-on" data-on-badge>On watch</span><%- removeBtn(m) %></span>
+                  </div>
+                  <div class="sn-roster-watch">
+                    <% ['sts', 'sea'].forEach(k => { %>
+                      <div data-plan-only="<%= k %>">
+                        <span class="sn-roster-bar" aria-hidden="true"><%- bar(m[k]) %><b class="sn-roster-now" style="left:<%= (R.hour / 24 * 100).toFixed(3) %>%"></b></span>
+                        <span class="sn-roster-hours"><span class="sr-only"><%= PLAN[k].name %> watch: </span><%= k === 'sts' ? m.stsLabel : m.seaLabel %></span>
+                      </div>
+                    <% }) %>
+                  </div>
+                  <div class="sn-roster-duty">
+                    <span class="sn-roster-station">STS station: <%= m.station %></span>
+                    <ul><% m.duties.forEach(t => { %><li><%= t %></li><% }) %></ul>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+          <% }) %>
+        </div>
+      <% } %>
+      <% if (R.unrostered.length) { %>
+        <h3 class="sn-roster-dept">Not yet rostered <span><%= R.unrostered.length %></span></h3>
+        <div class="sn-crew-list">
+          <% R.unrostered.forEach(c => { %>
+            <div class="sn-crew-row">
+              <span><strong><%= c.full_name || c.username %></strong> <span class="sn-roster-rank">@<%= c.username %></span></span>
+              <%- removeBtn(c) %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    <% } else { %>
+      <div style="color:#475569;font-size:1rem;margin-bottom:1rem">No crew assigned yet.</div>
+    <% } %>
+    <% if (isOwner) { %>
+      <form method="POST" action="/vessels/<%= vessel.id %>/crew#crew" class="sn-crew-form" novalidate>
+        <div class="sn-form-group">
+          <label class="sn-label" for="crewWho">Add crew member</label>
+          <input class="sn-input<%= crewError ? ' is-invalid' : '' %>" type="text" id="crewWho" name="crew" placeholder="Username or email of a crew account"
+            value="<%= typeof crewValue !== 'undefined' ? crewValue : '' %>" <%- crewError ? 'aria-invalid="true" aria-describedby="err-crew"' : '' %>>
+          <div class="sn-field-error" id="err-crew"><%= crewError || '' %></div>
+          <div class="sn-form-hint">Crew see this vessel and its STS operations, read-only.</div>
+        </div>
+        <button class="sn-btn sn-btn-teal" type="submit" style="margin-top:1.6rem">Assign</button>
+      </form>
+    <% } %>
+  </div>
+
+  <script>
+  // Watch roster: switch between the STS and sea plans, and keep "on watch" and the now line current
+  // while the page stays open (ship's time is UTC+8, as on the server).
+  (function () {
+    const card = document.querySelector('.sn-roster');
+    if (!card || !card.querySelector('.sn-roster-row')) return;
+    card.querySelectorAll('[data-plan-btn]').forEach(btn => btn.addEventListener('click', () => {
+      card.dataset.plan = btn.dataset.planBtn;
+      card.querySelectorAll('[data-plan-btn]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    }));
+    const parse = s => (s || '').split(',').filter(Boolean).map(p => p.split('-').map(Number));
+    const on = (spans, h) => spans.some(([a, b]) => h >= a && h < b);
+    const pad = n => String(n).padStart(2, '0');
+    function tick() {
+      const d = new Date();
+      const h = ((d.getUTCHours() + 8) % 24) + d.getUTCMinutes() / 60;
+      const count = { sts: 0, sea: 0 };
+      card.querySelectorAll('.sn-roster-row').forEach(row => {
+        ['sts', 'sea'].forEach(k => {
+          const yes = on(parse(row.dataset[k]), h);
+          row.toggleAttribute('data-on-' + k, yes);
+          if (yes) count[k]++;
+        });
+      });
+      Object.keys(count).forEach(k => { const el = card.querySelector('[data-on-count="' + k + '"]'); if (el) el.textContent = count[k]; });
+      const t = card.querySelector('[data-ship-time]');
+      if (t) t.textContent = pad(Math.floor(h)) + ':' + pad(d.getUTCMinutes());
+      card.querySelectorAll('.sn-roster-now').forEach(n => { n.style.left = (h / 24 * 100).toFixed(3) + '%'; });
+    }
+    setInterval(tick, 60 * 1000);
+  })();
+  </script>
+
+  <!-- Update Position & Status: the vessel's own captain only -->
+  <% if (isOwner) { %>
+    <%
+      const pf = posForm || {};
+      const pv = (k, dflt) => posForm ? (pf[k] == null ? '' : pf[k]) : dflt;
+      const pInv = k => posErrors[k] ? ' is-invalid' : '';
+      const pAria = k => posErrors[k] ? 'aria-invalid="true" aria-describedby="perr-' + k + '"' : '';
+      const curStatus = pv('status', vessel.status);
+    %>
+    <div class="sn-card" id="position">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <div class="sn-card-title" style="font-weight:600;color:white">Update Position &amp; Status</div>
+        <div style="font-size:0.7rem;color:#22c55e;display:flex;align-items:center;gap:5px">
+          <div style="width:6px;height:6px;border-radius:50%;background:#22c55e;animation:pulse-ring 1.5s ease-out infinite"></div>
+          Live · refreshes every 10s
+        </div>
+      </div>
+      <% if (Object.keys(posErrors).length) { %>
+        <div class="sn-alert sn-alert-error mb-3" role="alert">The position was not saved. Fix the fields marked below.</div>
+      <% } %>
+      <form method="POST" action="/vessels/<%= vessel.id %>/position#position" style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap" novalidate>
+        <div class="sn-form-group" style="flex:1;min-width:130px">
+          <label class="sn-label" for="fStatus">Status</label>
+          <select class="sn-select<%= pInv('status') %>" name="status" id="fStatus" <%- pAria('status') %>>
+            <option value="idle"        <%= curStatus === 'idle'        ? 'selected' : '' %>>Idle</option>
+            <option value="active"      <%= curStatus === 'active'      ? 'selected' : '' %>>Active</option>
+            <option value="underway"    <%= curStatus === 'underway'    ? 'selected' : '' %>>Underway</option>
+            <option value="anchored"    <%= curStatus === 'anchored'    ? 'selected' : '' %>>Anchored</option>
+            <option value="maintenance" <%= curStatus === 'maintenance' ? 'selected' : '' %>>Maintenance</option>
+          </select>
+          <div class="sn-field-error" id="perr-status"><%= posErrors.status || '' %></div>
+        </div>
+        <div class="sn-form-group" style="flex:1;min-width:120px">
+          <label class="sn-label" for="fLat">Latitude (°N)</label>
+          <input class="sn-input<%= pInv('current_lat') %>" type="number" name="current_lat" id="fLat" value="<%= pv('current_lat', vessel.current_lat || '') %>" step="0.0001" placeholder="e.g. 5.2767" <%- pAria('current_lat') %>>
+          <div class="sn-field-error" id="perr-current_lat"><%= posErrors.current_lat || '' %></div>
+        </div>
+        <div class="sn-form-group" style="flex:1;min-width:120px">
+          <label class="sn-label" for="fLng">Longitude (°E)</label>
+          <input class="sn-input<%= pInv('current_lng') %>" type="number" name="current_lng" id="fLng" value="<%= pv('current_lng', vessel.current_lng || '') %>" step="0.0001" placeholder="e.g. 115.24" <%- pAria('current_lng') %>>
+          <div class="sn-field-error" id="perr-current_lng"><%= posErrors.current_lng || '' %></div>
+        </div>
+        <div class="sn-form-group" style="flex:1;min-width:100px">
+          <label class="sn-label" for="fSpd">Speed (kn)</label>
+          <input class="sn-input<%= pInv('current_speed_knots') %>" type="number" name="current_speed_knots" id="fSpd" value="<%= pv('current_speed_knots', vessel.current_speed_knots || 0) %>" step="0.1" min="0" max="40" <%- pAria('current_speed_knots') %>>
+          <div class="sn-field-error" id="perr-current_speed_knots"><%= posErrors.current_speed_knots || '' %></div>
+        </div>
+        <div class="sn-form-group" style="flex:1;min-width:100px">
+          <label class="sn-label" for="fHdg">Heading (°)</label>
+          <input class="sn-input<%= pInv('current_heading') %>" type="number" name="current_heading" id="fHdg" value="<%= pv('current_heading', Math.round(vessel.current_heading || 0)) %>" min="0" max="359" step="1" <%- pAria('current_heading') %>>
+          <div class="sn-field-error" id="perr-current_heading"><%= posErrors.current_heading || '' %></div>
+        </div>
+        <button class="sn-btn sn-btn-teal" type="submit" style="margin-top:1.6rem">Update</button>
+      </form>
+    </div>
+  <% } %>
+
+  <script>
+  // Live position refresh — polls every 10 s and updates position display without full reload
+  (function livePosition(){
+    const vesselId = <%= vessel.id %>;
+    // A rejected form keeps what the captain typed until they fix it
+    var formEdited = <%= posForm ? 'true' : 'false' %>;
+    var positionForm = document.getElementById('fLat') && document.getElementById('fLat').form;
+    if(positionForm) positionForm.addEventListener('input', function(){ formEdited = true; });
+    function refresh(){
+      fetch('/api/vessels/' + vesselId)
+        .then(function(r){ return r.json(); })
+        .then(function(v){
+          var latEl  = document.getElementById('liveLat');
+          var lngEl  = document.getElementById('liveLng');
+          var spdEl  = document.getElementById('liveSpd');
+          var hdgEl  = document.getElementById('liveHdg');
+          var badgeEl = document.getElementById('vesselStatusBadge');
+          if(latEl && v.current_lat)  latEl.textContent  = parseFloat(v.current_lat).toFixed(4) + '°';
+          if(lngEl && v.current_lng)  lngEl.textContent  = parseFloat(v.current_lng).toFixed(4) + '°';
+          if(spdEl) spdEl.textContent = (v.current_speed_knots || 0) + ' kn';
+          if(hdgEl) hdgEl.textContent = v.current_heading ? v.current_heading + '°' : '—';
+          if(badgeEl && v.status) snSetVesselBadge(badgeEl, v.status);
+          // sync form inputs to latest values, unless the user has unsaved edits
+          if(formEdited) return;
+          var fLat = document.getElementById('fLat');
+          var fLng = document.getElementById('fLng');
+          var fSpd = document.getElementById('fSpd');
+          var fHdg = document.getElementById('fHdg');
+          if(fLat && v.current_lat && document.activeElement !== fLat) fLat.value = v.current_lat;
+          if(fLng && v.current_lng && document.activeElement !== fLng) fLng.value = v.current_lng;
+          if(fSpd && document.activeElement !== fSpd) fSpd.value = v.current_speed_knots || 0;
+          if(fHdg && document.activeElement !== fHdg) fHdg.value = v.current_heading || 0;
+        })
+        .catch(function(){});
+    }
+    setInterval(refresh, 10000);
+  })();
+  </script>
+</div>

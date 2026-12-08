@@ -1,0 +1,46 @@
+<%#
+  About footer: a short summary of SmartNautica, quick links within the About page, and the developer credit.
+  Used by views/about/index.ejs; styles live in public/css/about.css.
+
+  Props (all optional, passed to include()):
+    developer  {string}  name shown in the credit line  (default: 'Mohammad Hamizan bin Asan')
+%>
+<%
+  const developer = locals.developer || 'Mohammad Hamizan bin Asan';
+  const year = new Date().getFullYear();
+  const columns = [
+    ['Features', [['#vessel-monitoring', 'Vessel monitoring'], ['#sts-pre-planning', 'STS pre-planning'], ['#weather-forecast', 'Weather forecast'], ['#co2-emission', 'CO₂ emission calculation']]],
+    ['On this page', [['#why', 'Why SmartNautica'], ['#numbers', 'In numbers'], ['#zones', 'STS zones'], ['#enquiry', 'Send an enquiry']]],
+  ];
+%>
+<footer class="ab-footer">
+  <div class="ab-footer-top">
+    <div class="ab-footer-about">
+      <p class="ab-footer-title">Safer transfers, <em>cleaner seas</em></p>
+      <p class="ab-footer-desc">
+        SmartNautica is a maritime operations platform that monitors vessels, pre-plans ship-to-ship (STS)
+        transfer operations, calculates CO₂ emissions and issues weather alerts when typhoon conditions put a
+        vessel or transfer at risk.
+      </p>
+    </div>
+    <nav class="ab-footer-links" aria-label="About page">
+      <% columns.forEach(([heading, links]) => { %>
+        <div>
+          <p class="ab-footer-head"><%= heading %></p>
+          <ul>
+            <% links.forEach(([href, label]) => { %><li><a href="<%= href %>" data-no-transition><%= label %></a></li><% }) %>
+          </ul>
+        </div>
+      <% }) %>
+    </nav>
+  </div>
+
+  <div class="ab-footer-base">
+    <div class="ab-footer-brand">
+      <span class="ab-footer-logo" aria-hidden="true"></span>
+      <span>SmartNautica</span>
+    </div>
+    <p class="ab-footer-credit">Developed by <strong><%= developer %></strong>.</p>
+    <p class="ab-footer-copy"><small>&copy; <%= year %> SmartNautica</small></p>
+  </div>
+</footer>

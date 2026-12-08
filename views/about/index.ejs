@@ -1,0 +1,349 @@
+<%
+  const err = k => errors[k] || '';
+  const inv = k => errors[k] ? ' is-invalid' : '';
+  const num = (x, digits = 0) => Number(x || 0).toLocaleString('en-US', { maximumFractionDigits: digits });
+  // [dot-matrix piece (src/services/dotArt.js), title, text]
+  const values = [
+    ['lighthouse', 'Weather-gated safety', 'Each STS phase moves on only when wind and waves are within OCIMF limits, and an admin can hold any operation.'],
+    ['radar',      'One shared picture',   'Masters, crew and fleet admins see the same vessels, routes and checklists, updated as the voyage runs.'],
+    ['report',     'Report-ready records', 'Emission records feed straight into PDF reports for the flag State, by vessel or for the whole fleet.'],
+  ];
+  const zoneType = { offshore: 'Offshore', open_sea: 'Open sea', sheltered: 'Sheltered', port_vicinity: 'Port vicinity', narrow_channel: 'Narrow channel' };
+  // The three-tile mosaic: the landscape bridge photo in the wide tile, the two portrait photos in the narrow ones.
+  // The fourth photo (the aerial river mouth) sits faintly behind the enquiry block, so each photo is used once.
+  const tiles = [
+    { src: hero[3], alt: 'A ship\'s bridge at dusk, consoles lit' },
+    { src: hero[0], alt: 'Hand on the helm in a ferry wheelhouse' },
+    { src: hero[1], alt: 'Dive boats moored off a beach at sunset' },
+  ].filter(t => t.src);
+  const enquiryPhoto = hero[2];
+  // The zone the map opens on: the first (westernmost) one
+  const firstZone = zones.length ? zones[0].n : 0;
+  // The ship loader greets every signed-in role on arrival: blue for captain and crew, yellow for admin.
+  // It is skipped for anyone who has turned motion off, or who is coming back from sending the enquiry form.
+  const shipLoader = !!user && ['captain', 'crew', 'admin'].includes(user.role)
+    && user.pref_motion !== 'reduced' && !sent && !Object.keys(errors).length;
+%>
+<% if (shipLoader) { %><%- include('../partials/ship-loader') %><% } %>
+<article class="sn-page ab-page" aria-labelledby="abTitle">
+
+  <%# ── Hero: two-tone headline, a short pitch, and the image mosaic ── %>
+  <header class="ab-hero">
+    <div class="ab-hero-text">
+      <span class="ab-chip">About SmartNautica</span>
+      <h1 id="abTitle" class="ab-h ab-h1">Your partner in safe <em>ship-to-ship transfers</em> and <em>cleaner</em> voyages</h1>
+    </div>
+    <p class="ab-hero-lede">
+      SmartNautica brings vessel tracking, STS planning, weather forecasts and CO₂ accounting into one system
+      for masters, crew and fleet administrators.
+    </p>
+  </header>
+
+  <% if (tiles.length) { %>
+  <div class="ab-mosaic">
+    <% tiles.forEach((t, i) => { %>
+      <figure class="ab-tile ab-tile-<%= i + 1 %>">
+        <img src="<%= t.src %>" alt="<%= t.alt %>" <%- i ? 'loading="lazy" ' : '' %>decoding="async">
+      </figure>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <%# ── Why SmartNautica ── %>
+  <section class="ab-section" id="why" aria-labelledby="whyTitle">
+    <div class="ab-section-head">
+      <div>
+        <span class="ab-chip">Why SmartNautica</span>
+        <h2 id="whyTitle" class="ab-h ab-h2">Built for the people <em>on the bridge</em></h2>
+      </div>
+      <p class="ab-section-lede">Ship-to-ship transfers depend on two crews, two routes and the weather lining up. SmartNautica keeps all three in view.</p>
+    </div>
+    <ul class="ab-values">
+      <% values.forEach(([art, title, text]) => { %>
+        <li class="ab-value">
+          <div class="ab-art ab-value-art"><%- dots(art) %></div>
+          <h3><%= title %></h3>
+          <p><%= text %></p>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <%# ── Features: a text panel and an image per feature ── %>
+  <section class="ab-section" id="features" aria-labelledby="featTitle">
+    <div class="ab-section-head">
+      <div>
+        <span class="ab-chip">Features</span>
+        <h2 id="featTitle" class="ab-h ab-h2"><em>Four tools</em> for every transfer</h2>
+      </div>
+    </div>
+    <ul class="ab-features">
+      <% features.forEach(f => { %>
+        <li class="ab-feature" id="<%= f.slug %>">
+          <div class="ab-feature-panel">
+            <% if (user && f.href) { %>
+              <a class="ab-feature-go" href="<%= f.href %>" aria-label="Open <%= f.name %>"><%- icon('arrow-up-right', { size: 18 }) %></a>
+            <% } %>
+            <div class="ab-art ab-feature-art"><%- dots(f.art) %></div>
+            <div class="ab-feature-text">
+              <h3><%= f.name %></h3>
+              <p><%= f.text %></p>
+            </div>
+          </div>
+          <%# Image slot: a file at public/images/about/{slug}.webp|png|jpg replaces the placeholder (see aboutController) %>
+          <% if (f.image) { %>
+            <img class="ab-feature-media" src="<%= f.image %>" alt="<%= f.alt || f.name %>" width="1280" height="640" loading="lazy" decoding="async">
+          <% } else { %>
+            <div class="ab-feature-media ab-media-empty" role="img" aria-label="<%= f.name %>: image coming soon">
+              <span class="ab-media-mark"><%- icon(f.icon, { size: 28 }) %></span>
+              <span class="ab-media-note">Image coming soon</span>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <%# ── In numbers: live fleet totals ── %>
+  <section class="ab-section" id="numbers" aria-labelledby="numTitle">
+    <div class="ab-section-head">
+      <div>
+        <span class="ab-chip">In numbers</span>
+        <h2 id="numTitle" class="ab-h ab-h2">The fleet <em>at a glance</em></h2>
+      </div>
+      <p class="ab-section-lede">Totals across every vessel and operation recorded in SmartNautica so far.</p>
+    </div>
+    <dl class="ab-stats">
+      <div class="ab-stat">
+        <dd><%= num(stats.vessels) %></dd>
+        <dt>Vessels registered</dt>
+      </div>
+      <div class="ab-stat ab-stat-split">
+        <div class="ab-stat-strong">
+          <dd><%= num(stats.transfers) %></dd>
+          <dt>STS transfers completed</dt>
+        </div>
+        <div>
+          <dd><%= num(stats.cargoMt) %> <small>MT</small></dd>
+          <dt>Cargo transferred</dt>
+        </div>
+      </div>
+      <div class="ab-stat">
+        <dd><%= num(stats.co2t) %> <small>t</small></dd>
+        <dt>CO₂ recorded</dt>
+      </div>
+      <div class="ab-stat">
+        <dd><%= num(stats.savedT) %> <small>t</small></dd>
+        <dt>CO₂ avoided by cutting idle time</dt>
+      </div>
+    </dl>
+  </section>
+
+  <%# ── Coverage: the corridor map and the STS zones in its numbering ── %>
+  <section class="ab-section ab-coverage" id="zones" aria-labelledby="zoneTitle">
+    <div class="ab-section-head">
+      <div>
+        <span class="ab-chip">Coverage</span>
+        <h2 id="zoneTitle" class="ab-h ab-h2">STS zones <em>across the Malaysian corridor</em></h2>
+      </div>
+      <p class="ab-section-lede"><%= zones.length %> charted zones, from the Strait of Malacca to Darvel Bay, each with its depth and shelter type.</p>
+    </div>
+    <%- include('../partials/corridor-map', { map, zones, sel: firstZone }) %>
+
+    <%# The zones in the map's numbering, and the sailing time to the chosen one (after the reference's travel-time panel) %>
+    <div class="ab-cov">
+      <ol class="ab-zones" aria-label="STS zones">
+        <% zones.forEach(z => { %>
+          <li>
+            <button type="button" class="ab-zone-btn<%= z.n === firstZone ? ' is-active' : '' %>" data-n="<%= z.n %>" aria-pressed="<%= z.n === firstZone %>" aria-controls="abSail">
+              <span class="ab-zone-n" aria-hidden="true"><%= z.n %></span>
+              <span class="ab-zone-text">
+                <strong><%= z.name %></strong>
+                <span><%= z.region %> · <%= zoneType[z.zone_type] || z.zone_type %> · <%= z.depth_m %> m</span>
+              </span>
+            </button>
+          </li>
+        <% }) %>
+      </ol>
+
+      <div class="ab-sail" id="abSail" aria-live="polite">
+        <% zones.forEach(z => { %>
+          <section class="ab-sail-card" data-zone="<%= z.n %>" aria-labelledby="abSail<%= z.n %>"<%- z.n === firstZone ? '' : ' hidden' %>>
+            <header class="ab-sail-head">
+              <span class="ab-sail-eyebrow">Sailing time</span>
+              <h3 id="abSail<%= z.n %>"><span class="ab-zone-n" aria-hidden="true"><%= z.n %></span><%= z.name %></h3>
+            </header>
+            <% if (z.sail.length) { %>
+              <ol class="ab-sail-legs">
+                <% z.sail.forEach(l => { %>
+                  <li class="ab-sail-leg">
+                    <span class="ab-sail-end"><i class="ab-sail-port" aria-hidden="true"></i><%= l.port %></span>
+                    <span class="ab-sail-run">
+                      <strong>About <%= map.duration(l.hours) %> by sea</strong>
+                      <em><%= num(l.nm) %> NM</em>
+                    </span>
+                    <span class="ab-sail-end"><span class="ab-zone-n" aria-hidden="true"><%= z.n %></span><span class="sr-only">to </span><%= z.name %></span>
+                  </li>
+                <% }) %>
+              </ol>
+            <% } else { %>
+              <p class="ab-sail-none">No port on the map is within reach of this zone by sea.</p>
+            <% } %>
+            <footer class="ab-sail-foot">
+              <small>Shortest sea route at <%= map.SAIL_KN %> kn in calm weather. Planning in SmartNautica adds the day's forecast.</small>
+              <% if (user) { %><a class="ab-sail-go" href="/map">Open the live map</a><% } %>
+            </footer>
+          </section>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <%# ── Enquiry: questions and feedback ── %>
+  <section class="ab-enquiry" id="enquiry" aria-labelledby="enquiryTitle"<%- enquiryPhoto ? ` style="--ab-enq-photo:url('${enquiryPhoto}')"` : '' %>>
+    <div class="ab-enquiry-intro">
+      <h2 id="enquiryTitle" class="ab-h ab-h2">Talk with us <em>about the system</em></h2>
+      <p>Ask a question or tell us what would make SmartNautica better. Leave your email and we will reply there.</p>
+    </div>
+
+    <div class="ab-enquiry-body">
+      <% if (sent) { %>
+        <div class="ab-sent" role="status"><%- icon('check', { size: 18 }) %>Thank you. Your enquiry has been sent, and we will reply by email.</div>
+      <% } %>
+
+      <form method="POST" action="/about/enquiry#enquiry" class="ab-form" novalidate>
+        <div class="ab-field">
+          <label for="enqEmail">Email <span aria-hidden="true">*</span></label>
+          <input class="<%= inv('email').trim() %>" id="enqEmail" name="email" type="email" value="<%= form.email %>"
+            maxlength="<%= limits.emailMax %>" required autocomplete="email" placeholder="name@company.com"
+            aria-describedby="err-email"<%- errors.email ? ' aria-invalid="true"' : '' %>>
+          <div class="ab-error" id="err-email"><%= err('email') %></div>
+        </div>
+
+        <div class="ab-field">
+          <label for="enqMessage">Comments or questions <span aria-hidden="true">*</span></label>
+          <textarea class="<%= inv('message').trim() %>" id="enqMessage" name="message" rows="4"
+            minlength="<%= limits.messageMin %>" maxlength="<%= limits.messageMax %>" required
+            placeholder="Your question about the system, or feedback on what works and what doesn't"
+            aria-describedby="err-message enqCount"<%- errors.message ? ' aria-invalid="true"' : '' %>><%= form.message %></textarea>
+          <div class="ab-field-row">
+            <div class="ab-error" id="err-message"><%= err('message') %></div>
+            <span class="ab-count" id="enqCount" aria-live="polite"><%= form.message.length %> / <%= limits.messageMax %></span>
+          </div>
+        </div>
+
+        <%# Honeypot for simple spam bots: hidden from people and from screen readers %>
+        <div class="ab-hp" aria-hidden="true">
+          <label for="enqWebsite">Website</label>
+          <input id="enqWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button class="ab-submit" type="submit"><%- icon('mail', { size: 18 }) %>Send enquiry</button>
+      </form>
+    </div>
+  </section>
+
+  <%- include('../partials/about-footer') %>
+</article>
+
+<% if (shipLoader) { %>
+<script>
+// Ship loader: stays until the page and its photos have loaded, and for at least one sweep of the wave so it
+// never just flickers. Then it fades into the page's own colour while the page rises in underneath, so the
+// hand-over reads as one movement. It never holds the page for more than 5 s.
+(function () {
+  const loader = document.getElementById('abLoader');
+  if (!loader) return;
+  const page = document.querySelector('.ab-page');
+  const MIN_MS = 1200, MAX_MS = 5000, FADE_MS = 650;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lifted = false;
+
+  function lift() {
+    if (lifted) return;
+    lifted = true;
+    if (still) { loader.remove(); return; }
+    loader.classList.add('is-leaving');
+    if (page) page.classList.add('ab-reveal');
+    setTimeout(() => loader.remove(), FADE_MS + 100);
+  }
+  function whenLoaded() { setTimeout(lift, Math.max(0, MIN_MS - performance.now())); }
+
+  if (still) return lift();
+  if (document.readyState === 'complete') whenLoaded();
+  else window.addEventListener('load', whenLoaded, { once: true });
+  setTimeout(lift, Math.max(0, MAX_MS - performance.now()));
+  // Back/forward cache: a page restored mid-fade should simply be there
+  window.addEventListener('pageshow', e => { if (e.persisted) { lifted = true; loader.remove(); } });
+})();
+</script>
+<% } %>
+
+<script>
+(function () {
+  // Character count for the enquiry
+  const box = document.getElementById('enqMessage'), count = document.getElementById('enqCount');
+  if (box && count) box.addEventListener('input', () => { count.textContent = box.value.length + ' / ' + box.maxLength; });
+
+  // Corridor map. Pointing at a zone (marker or list) previews it on the map: the sea routes from its nearest
+  // ports draw in and the label box moves to it. Choosing it (click, tap, Enter or Space) keeps it, and the
+  // sailing-time panel below follows. Letting go returns the map to the chosen zone.
+  const fig = document.getElementById('abMap');
+  if (!fig) return;
+  const W = +fig.dataset.w, H = +fig.dataset.h;
+  const tip = fig.querySelector('.ab-map-tip');
+  const zones = [...fig.querySelectorAll('.ab-zone')];
+  const sets = [...fig.querySelectorAll('.ab-link-set')];
+  const ports = [...fig.querySelectorAll('.ab-place-port')];
+  const btns = [...document.querySelectorAll('.ab-zone-btn')];
+  const cards = [...document.querySelectorAll('.ab-sail-card')];
+  let chosen = fig.dataset.selected;
+
+  function show(n) {
+    zones.forEach(z => z.classList.toggle('is-active', z.dataset.n === n));
+    btns.forEach(b => b.classList.toggle('is-active', b.dataset.n === n));
+    const set = sets.find(s => s.dataset.zone === n);
+    sets.forEach(s => s.classList.toggle('is-shown', s === set));
+    const from = set && set.dataset.ports ? set.dataset.ports.split('|') : [];
+    ports.forEach(p => p.classList.toggle('is-origin', from.includes(p.dataset.name)));
+    label(zones.find(z => z.dataset.n === n));
+  }
+  // The label box sits above the marker, placed in map units so it stays on the marker however the map is
+  // scaled or scrolled. Near the top edge, and at the crowded east end where Sabah's ports are, it goes below.
+  function label(z) {
+    if (!z) { tip.hidden = true; return; }
+    tip.replaceChildren();
+    const b = document.createElement('strong'); b.textContent = z.dataset.name;
+    const s = document.createElement('span'); s.textContent = z.dataset.near || z.dataset.meta;
+    tip.append(b, s);
+    const bx = +z.dataset.bx, by = +z.dataset.by, below = by < 70 || bx > W * 0.88;
+    tip.style.left = Math.min(Math.max(bx / W * 100, 9), 91) + '%';
+    tip.style.top = ((below ? by + 16 : by - 16) / H * 100) + '%';
+    tip.classList.toggle('is-below', below);
+    tip.hidden = false;
+  }
+  function choose(n) {
+    chosen = n;
+    fig.dataset.selected = n;
+    zones.forEach(z => z.setAttribute('aria-pressed', String(z.dataset.n === n)));
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === n)));
+    cards.forEach(c => { c.hidden = c.dataset.zone !== n; });
+    show(n);
+  }
+  const back = () => show(chosen);
+  zones.forEach(z => {
+    z.addEventListener('pointerenter', () => show(z.dataset.n));
+    z.addEventListener('pointerleave', back);
+    z.addEventListener('focus', () => show(z.dataset.n));
+    z.addEventListener('blur', back);
+    z.addEventListener('click', () => choose(z.dataset.n));
+    z.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(z.dataset.n); } });
+  });
+  btns.forEach(b => {
+    b.addEventListener('pointerenter', () => show(b.dataset.n));
+    b.addEventListener('pointerleave', back);
+    b.addEventListener('click', () => choose(b.dataset.n));
+  });
+  show(chosen);
+})();
+</script>

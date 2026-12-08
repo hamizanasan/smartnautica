@@ -1,0 +1,52 @@
+/* SmartNautica — shimmer skeletons for the admin, captain and crew dashboards (see public/js/skeleton.js)
+   html.sn-skel is set by a one-line script at the top of each dashboard, only when motion is allowed.
+   Each [data-skel] card keeps its own background while its content waits; grey "bones" sit where the
+   text, numbers, badges and charts are, a light glint runs across them, then the content fades in. */
+
+/* skeleton.js reads this to confirm the styles are in before it draws any bones */
+html { --sn-skel-ready: 1; }
+
+/* Waiting: the card's own frame shows, its content does not (!important outranks entrance animations) */
+html.sn-skel [data-skel] { position: relative; }
+html.sn-skel [data-skel]:not(.is-shown) > :not(.sn-skel-bones) { opacity: 0 !important; }
+/* Shown: content fades in, each child a beat after the one above it (--skel-d, set by the script) */
+html.sn-skel [data-skel].is-shown > :not(.sn-skel-bones) {
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--skel-d, 0s) !important;
+}
+
+.sn-skel-bones {
+  position: absolute; inset: 0; z-index: 2;
+  border-radius: inherit; overflow: hidden; pointer-events: none;
+  /* Tinted from the card's own text colour, so bones suit every theme and the dark cards */
+  --skel-base: color-mix(in srgb, currentColor 11%, transparent);
+  --skel-glint: rgba(255, 255, 255, 0.78);
+}
+.sn-skel-bones.is-dark {
+  --skel-base: color-mix(in srgb, currentColor 11%, transparent);
+  --skel-glint: color-mix(in srgb, currentColor 17%, transparent);
+}
+
+/* One glint sweeps the whole card: every bone shares a 720 px tile, offset by its own x (animation-delay) */
+.sn-skel-bone {
+  position: absolute; display: block;
+  background:
+    linear-gradient(90deg, transparent 0 32%, var(--skel-glint) 50%, transparent 68% 100%) 0 0 / 720px 100% repeat-x,
+    var(--skel-base);
+  animation: sn-skel-glint 1.5s linear infinite;
+  transition: opacity 0.45s ease-out;
+}
+@keyframes sn-skel-glint { to { background-position: 720px 0, 0 0; } }
+
+/* The donut's bone is its ring, not a disc. In the 220-unit drawing the centre is at y 104, so the nearest
+   side is 104 away: the ring's inner radius 65 is 62.5% of that and its outer radius 95 is 91.3%. */
+.sn-skel-bone.is-ring {
+  -webkit-mask: radial-gradient(circle closest-side at 50% 47.3%, transparent 62%, #000 63%, #000 91%, transparent 92%);
+          mask: radial-gradient(circle closest-side at 50% 47.3%, transparent 62%, #000 63%, #000 91%, transparent 92%);
+}
+
+/* Leaving: bones fade top to bottom (per-bone transition-delay) as the content comes in */
+.sn-skel-bones.is-out .sn-skel-bone { opacity: 0; }
+
+@media (forced-colors: active) {
+  .sn-skel-bone { background: CanvasText; opacity: 0.15; animation: none; }
+}

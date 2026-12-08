@@ -1,0 +1,259 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">CO₂ Emission Calculator</div>
+      <div class="sn-page-sub">IMO Fourth GHG Study (2020) — E<sub style="font-size:0.6em">CO₂</sub> = F × EF<sub style="font-size:0.6em">CO₂</sub></div>
+    </div>
+    <a href="/emissions/history" class="sn-btn sn-btn-ghost">View History</a>
+  </div>
+
+  <div class="grid-2" style="gap:1.5rem">
+    <div>
+      <%
+        const fd = formData || {};
+        const er = typeof errors !== 'undefined' && errors ? errors : {};
+        const inv = k => er[k] ? ' is-invalid' : '';
+        const aria = k => er[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : '';
+        const seaState = fd.sea_state == null || fd.sea_state === '' ? '2' : String(fd.sea_state);
+      %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="sn-alert sn-alert-error mb-3" role="alert"><%= error %></div>
+      <% } %>
+
+      <div class="sn-card">
+        <form method="POST" action="/emissions/calculate" id="emissionCalcForm" novalidate>
+
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin-bottom:1rem">Select Vessel</div>
+          <div class="sn-form-group mb-3">
+            <label class="sn-label" for="vessel_id">Vessel <span class="sn-req" aria-hidden="true">*</span></label>
+            <select class="sn-select<%= inv('vessel_id') %>" id="vessel_id" name="vessel_id" required <%- aria('vessel_id') %>>
+              <option value="">Select a vessel...</option>
+              <% if (vessels) vessels.forEach(vs => { %>
+                <option value="<%= vs.id %>"
+                  data-power="<%= vs.engine_power_kw %>"
+                  data-fuel="<%= vs.fuel_type %>"
+                  <%= (fd.vessel_id == vs.id) ? 'selected' : '' %>>
+                  <%= vs.name %> — <%= vs.engine_power_kw %> kW, <%= vs.fuel_type %>
+                </option>
+              <% }) %>
+            </select>
+            <div class="sn-field-error" id="err-vessel_id"><%= er.vessel_id || '' %></div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin:1rem 0">Operating Parameters</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+            <div class="sn-form-group">
+              <label class="sn-label" for="operating_hours">Operating Hours <span class="sn-req" aria-hidden="true">*</span></label>
+              <input class="sn-input<%= inv('operating_hours') %>" type="number" id="operating_hours" name="operating_hours" required
+                value="<%= fd.operating_hours == null ? '' : fd.operating_hours %>"
+                placeholder="24" step="any" min="0.1" max="720" <%- aria('operating_hours') %>>
+              <div class="sn-field-error" id="err-operating_hours"><%= er.operating_hours || '' %></div>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="idling_hours">Idling Hours (wasted)</label>
+              <input class="sn-input<%= inv('idling_hours') %>" type="number" id="idling_hours" name="idling_hours"
+                value="<%= fd.idling_hours == null ? 0 : fd.idling_hours %>"
+                placeholder="0" step="any" min="0" max="720" <%- aria('idling_hours') %>>
+              <div class="sn-field-error" id="err-idling_hours"><%= er.idling_hours || '' %></div>
+              <div style="font-size:0.7rem;color:#64748b;margin-top:3px">Part of the operating hours spent idle — CO₂ saved metric</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin:1rem 0">Correction Factors</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+            <div class="sn-form-group">
+              <label class="sn-label" for="operation_type">Operation Type (SCF)</label>
+              <select class="sn-select<%= inv('operation_type') %>" id="operation_type" name="operation_type" <%- aria('operation_type') %>>
+                <option value="open_sea" <%= fd.operation_type === 'open_sea' ? 'selected' : '' %>>Open Sea — +2%</option>
+                <option value="sts_passing" <%= fd.operation_type === 'sts_passing' ? 'selected' : '' %>>STS Passing — +3%</option>
+                <option value="port_vicinity" <%= fd.operation_type === 'port_vicinity' ? 'selected' : '' %>>Port Vicinity — +5%</option>
+                <option value="narrow_channel" <%= fd.operation_type === 'narrow_channel' ? 'selected' : '' %>>Narrow Channel — +7%</option>
+              </select>
+              <div class="sn-field-error" id="err-operation_type"><%= er.operation_type || '' %></div>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="sea_state">Sea State (WCF)</label>
+              <select class="sn-select<%= inv('sea_state') %>" id="sea_state" name="sea_state" <%- aria('sea_state') %>>
+                <% [['0','0 — Calm, glassy (no adj)'],['1','1 — Calm, rippled (no adj)'],['2','2 — Smooth (+1%)'],['3','3 — Slight (+1%)'],['4','4 — Moderate (+2%)'],['5','5 — Rough (+3%)'],['6','6 — Very rough (+6%)'],['7','7 — High (+10%)'],['8','8 — Very high (+10%)'],['9','9 — Phenomenal (+10%)']].forEach(([val, label]) => { %>
+                  <option value="<%= val %>" <%= seaState === val ? 'selected' : '' %>><%= label %></option>
+                <% }) %>
+              </select>
+              <div class="sn-field-error" id="err-sea_state"><%= er.sea_state || '' %></div>
+            </div>
+          </div>
+
+          <div class="sn-form-group mb-3">
+            <label class="sn-label" for="operation_id">Link to STS Operation (optional)</label>
+            <select class="sn-select<%= inv('operation_id') %>" id="operation_id" name="operation_id" <%- aria('operation_id') %>>
+              <option value="">None</option>
+              <% if (operations) operations.forEach(o => { %>
+                <option value="<%= o.id %>" <%= (fd.operation_id == o.id) ? 'selected' : '' %>>#<%= o.id %> — <%= o.vessel_name %><%= o.partner_name ? ' ↔ ' + o.partner_name : '' %></option>
+              <% }) %>
+            </select>
+            <div class="sn-field-error" id="err-operation_id"><%= er.operation_id || '' %></div>
+          </div>
+
+          <!-- Live estimate display -->
+          <div style="background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.15);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+            <span style="font-size:0.8rem;color:#64748b">Live estimate:</span>
+            <span id="liveEstimate" style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:#0ea5e9">—</span>
+          </div>
+
+          <button class="sn-btn sn-btn-primary" type="submit" style="width:100%;justify-content:center">
+            Calculate CO₂ Emissions
+          </button>
+        </form>
+      </div>
+
+      <div class="sn-card sn-card-sm mt-2" style="background:rgba(14,165,233,0.04)">
+        <div style="font-size:0.72rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">IMO Formula Reference</div>
+        <div style="font-size:0.8rem;color:#94a3b8;line-height:1.8">
+          F = P × SFOC × t &nbsp;·&nbsp; E<sub>CO₂</sub> = F × EF<sub>CO₂</sub><br>
+          F' = F × (1 + SCF + WCF) &nbsp;·&nbsp; SFOC = 0.18 kg/kWh<br>
+          EF: HFO=3.114 · MDO=3.206 · MGO=3.206
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div>
+      <% if (result) { %>
+        <div class="sn-co2-result mb-3 fade-in">
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0ea5e9;margin-bottom:1rem">Calculation Result</div>
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:1rem">
+            <div>
+              <div style="font-size:0.75rem;color:#64748b">Total CO₂ Emitted</div>
+              <div class="sn-co2-main"><%= parseFloat(result.adjusted_co2_kg || 0).toFixed(1) %></div>
+              <div class="sn-co2-unit">kg CO₂</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:0.75rem;color:#64748b">CO₂ Saved (anti-idling)</div>
+              <div class="sn-co2-saved"><%= parseFloat(result.co2_saved_kg || 0).toFixed(1) %></div>
+              <div style="font-size:0.75rem;color:#22c55e">kg CO₂ prevented</div>
+            </div>
+          </div>
+
+          <% const pctSaved = result.adjusted_co2_kg && result.co2_saved_kg ? ((result.co2_saved_kg / (result.adjusted_co2_kg + result.co2_saved_kg)) * 100).toFixed(0) : 0 %>
+          <div style="margin-bottom:0.75rem">
+            <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#64748b;margin-bottom:4px">
+              <span>Emitted vs potential saving</span>
+              <span><%= pctSaved %>% reduction achieved</span>
+            </div>
+            <div class="sn-co2-bar">
+              <div class="sn-co2-fill sn-co2-saved-fill" data-pct="<%= pctSaved %>" style="width:<%= pctSaved %>%"></div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:1rem">
+            <div style="background:rgba(14,165,233,0.08);border-radius:6px;padding:8px;text-align:center">
+              <div style="font-size:0.68rem;color:#64748b">Fuel Used</div>
+              <div style="font-weight:700;color:white;font-size:0.9rem"><%= parseFloat(result.adjusted_fuel_kg || 0).toFixed(0) %> kg</div>
+            </div>
+            <div style="background:rgba(14,165,233,0.08);border-radius:6px;padding:8px;text-align:center">
+              <div style="font-size:0.68rem;color:#64748b">SCF+WCF</div>
+              <div style="font-weight:700;color:white;font-size:0.9rem">+<%= ((result.scf ?? 0.02)*100 + (result.wcf ?? 0.01)*100).toFixed(0) %>%</div>
+            </div>
+            <div style="background:rgba(14,165,233,0.08);border-radius:6px;padding:8px;text-align:center">
+              <div style="font-size:0.68rem;color:#64748b">Vessel</div>
+              <div style="font-weight:700;color:white;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><%= result.vessel ? result.vessel.name : '—' %></div>
+            </div>
+          </div>
+
+          <div style="margin-top:1rem;padding:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:6px;font-size:0.78rem;color:#86efac">
+            ✓ Calculation saved to emission history
+          </div>
+        </div>
+
+        <div class="sn-card">
+          <div class="sn-card-title" style="font-weight:600;color:white;font-size:1rem;margin-bottom:16px">Environmental Impact</div>
+          <div style="font-size:1rem;color:#94a3b8;line-height:2">
+            <span style="color:#f59e0b;font-weight:600"><%= (parseFloat(result.adjusted_co2_kg || 0) / 1000).toFixed(3) %> tonnes CO₂</span> released.<br>
+            JIT prevented <span style="color:#22c55e;font-weight:600"><%= (parseFloat(result.co2_saved_kg || 0) / 1000).toFixed(3) %> tonnes CO₂</span>.
+          </div>
+          <div style="margin-top:0.75rem">
+            <a href="/emissions/history" class="sn-btn sn-btn-ghost sn-btn-sm">View All Records</a>
+            <a href="/emissions" class="sn-btn sn-btn-teal sn-btn-sm" style="margin-left:8px">New Calculation</a>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="sn-card" style="text-align:center;padding:4rem 2rem;border-style:dashed">
+          <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1" style="margin:0 auto 1rem;color:#1e4976">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          <div style="color:#334155;font-size:0.95rem;font-weight:600">Results appear here</div>
+          <div style="color:#1e3a5f;font-size:0.82rem;margin-top:0.5rem">Select a vessel and enter hours, then click Calculate</div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (result) { %>
+  <%
+    const aiPctSaved = result.adjusted_co2_kg && result.co2_saved_kg
+      ? ((result.co2_saved_kg / (result.adjusted_co2_kg + result.co2_saved_kg)) * 100).toFixed(0) : 0;
+  %>
+  <div class="sn-ai-panel mt-3 fade-in">
+    <div class="sn-ai-header">
+      <%- include('../partials/marine-ai-mark') %>
+      <span class="sn-ai-title">MarineAI — Emission Analysis</span>
+      <span class="sn-ai-badge sn-ai-badge-offline">Loading...</span>
+    </div>
+    <div id="emissionAIContent"></div>
+  </div>
+
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    loadAIInsights('emissionAIContent', 'emission', {
+      vessel_name:      '<%= (result.vessel ? result.vessel.name : "Unknown").replace(/'/g,"") %>',
+      vessel_type:      '<%= (result.vessel ? result.vessel.vessel_type : "Tanker").replace(/'/g,"") %>',
+      fuel_type:        '<%= result.vessel ? result.vessel.fuel_type : "HFO" %>',
+      engine_power_kw:  <%= result.vessel ? result.vessel.engine_power_kw : 0 %>,
+      operating_hours:  <%= result.operating_hours || 0 %>,
+      idling_hours:     <%= result.idling_hours || 0 %>,
+      base_co2_kg:      <%= parseFloat(result.base_co2_kg || 0).toFixed(2) %>,
+      adjusted_co2_kg:  <%= parseFloat(result.adjusted_co2_kg || 0).toFixed(2) %>,
+      co2_saved_kg:     <%= parseFloat(result.co2_saved_kg || 0).toFixed(2) %>,
+      adjusted_fuel_kg: <%= parseFloat(result.adjusted_fuel_kg || 0).toFixed(2) %>,
+      scf:              <%= result.scf || 0.02 %>,
+      wcf:              <%= result.wcf ?? 0.01 %>,
+      idling_co2_kg:    <%= parseFloat(result.idling_co2_kg || 0).toFixed(2) %>,
+      savings_pct:      '<%= aiPctSaved %>',
+      vessel_total_co2: <%= result.vessel_total_co2 || 0 %>
+    });
+  });
+  </script>
+  <% } %>
+</div>
+
+<script>
+const vesselSelect = document.getElementById('vessel_id');
+const hoursInput = document.getElementById('operating_hours');
+const liveEst = document.getElementById('liveEstimate');
+
+function updateEstimate() {
+  const opt = vesselSelect.options[vesselSelect.selectedIndex];
+  const power = parseFloat(opt.dataset.power) || 0;
+  const fuel = opt.dataset.fuel || 'HFO';
+  const hours = parseFloat(hoursInput?.value) || 0;
+  const ef = { HFO: 3.114, MDO: 3.206, MGO: 3.206 }[fuel] || 3.114;
+  const co2 = power * 0.18 * hours * ef;
+  if (liveEst) liveEst.textContent = co2 > 0 ? `~${co2.toFixed(0)} kg CO₂` : '—';
+}
+vesselSelect?.addEventListener('change', updateEstimate);
+hoursInput?.addEventListener('input', updateEstimate);
+updateEstimate();
+
+// Editing a field clears the server's message for it; the first invalid field takes focus
+document.querySelectorAll('#emissionCalcForm .is-invalid').forEach(function(el) {
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function() {
+    el.classList.remove('is-invalid'); el.removeAttribute('aria-invalid');
+    var msg = document.getElementById('err-' + el.id); if (msg) msg.textContent = '';
+  }, { once: true });
+});
+document.querySelector('#emissionCalcForm .is-invalid')?.focus();
+</script>

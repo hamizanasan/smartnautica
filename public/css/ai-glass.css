@@ -1,0 +1,82 @@
+/* SmartNautica — MarineAI panels: a glass finish at about 20%.
+   The panel keeps 80% of its theme colour, so text sits on a mostly solid ground and keeps its contrast;
+   the remaining 20% is frost, a lit top edge, a sheen and a cyan glow taken from the MarineAI mark.
+   Every text colour stays at 4.5:1 or better even in the glow corner (captain 5.2, crew 5.9, admin 5.2).
+   Loaded last, after the theme sheets, so each theme keeps its own corners and only the finish changes. */
+
+/* Dark default (and any page without a theme) */
+body.sn-body {
+  --ai-glass: rgba(9, 24, 41, 0.8);            /* the panel: 80% colour, 20% frost */
+  --ai-head: rgba(12, 31, 54, 0.45);           /* the header strip, over the glass */
+  --ai-edge: rgba(255, 255, 255, 0.16);        /* 1 px border */
+  --ai-lit: rgba(255, 255, 255, 0.2);          /* lit top edge */
+  --ai-sheen: rgba(255, 255, 255, 0.1);
+  --ai-glow: rgba(95, 227, 240, 0.2);          /* the mark's cyan, at 20% */
+  --ai-blur: blur(18px) saturate(150%);
+  --ai-shadow: 0 18px 40px -18px rgba(0, 6, 12, 0.75);
+}
+/* Captain: the night bridge */
+body.sn-theme-captain {
+  --ai-glass: rgba(13, 37, 54, 0.8);
+  --ai-head: rgba(10, 29, 43, 0.45);
+  --ai-edge: rgba(178, 213, 226, 0.24);
+  --ai-lit: rgba(233, 241, 246, 0.22);
+  --ai-sheen: rgba(233, 241, 246, 0.08);
+  --ai-glow: rgba(95, 227, 240, 0.2);
+  --ai-shadow: 0 18px 40px -18px rgba(0, 6, 12, 0.8);
+}
+/* Crew: the bright deck */
+body.sn-theme-crew {
+  --ai-glass: rgba(255, 255, 255, 0.8);
+  --ai-head: rgba(238, 240, 243, 0.5);
+  --ai-edge: rgba(26, 82, 118, 0.22);
+  --ai-lit: rgba(255, 255, 255, 1);
+  --ai-sheen: rgba(255, 255, 255, 0.5);
+  --ai-glow: rgba(14, 116, 144, 0.16);         /* the light mark's teal; teal is stronger than cyan, so a little under 20% */
+  --ai-shadow: 0 16px 36px -18px rgba(20, 33, 61, 0.4);
+}
+/* Admin: harbour light */
+body.sn-theme-admin {
+  --ai-glass: rgba(251, 250, 247, 0.8);
+  --ai-head: rgba(243, 241, 235, 0.5);
+  --ai-edge: rgba(29, 29, 31, 0.12);
+  --ai-lit: rgba(255, 255, 255, 1);
+  --ai-sheen: rgba(255, 255, 255, 0.5);
+  --ai-glow: rgba(14, 116, 144, 0.14);
+  --ai-shadow: 0 16px 36px -18px rgba(60, 50, 30, 0.36);
+}
+
+body.sn-body .sn-ai-panel {
+  position: relative; isolation: isolate;
+  background:
+    radial-gradient(120% 70% at 100% 0%, var(--ai-glow), transparent 55%),
+    linear-gradient(160deg, var(--ai-sheen), transparent 38%),
+    var(--ai-glass);
+  -webkit-backdrop-filter: var(--ai-blur);
+          backdrop-filter: var(--ai-blur);
+  border: 1px solid var(--ai-edge);
+  box-shadow: inset 0 1px 0 var(--ai-lit), var(--ai-shadow);
+}
+body.sn-body .sn-ai-header {
+  background: var(--ai-head);
+  border-bottom: 1px solid var(--ai-edge);
+}
+/* Inner partitions follow the glass edge rather than a hard line */
+body.sn-body .sn-ai-section,
+body.sn-body .sn-ai-metrics,
+body.sn-body .sn-ai-actions { border-color: var(--ai-edge); }
+
+/* Captain body text: the old grey-blue (#94a3b8) is too faint on the glass;
+   the theme's sky tone holds 5.2:1 even where the cyan glow is strongest */
+body.sn-theme-captain .sn-ai-text,
+body.sn-theme-captain .sn-ai-metric-label { color: #b2d5e2; }
+
+/* Where the browser cannot blur, the panel is simply solid */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.sn-body .sn-ai-panel { --ai-glass: var(--card-bg, #091829); }
+}
+/* Windows high contrast: plain panel, system colours */
+@media (forced-colors: active) {
+  body.sn-body .sn-ai-panel { background: Canvas; border-color: CanvasText; box-shadow: none; }
+  body.sn-body .sn-ai-header { background: Canvas; }
+}

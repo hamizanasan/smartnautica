@@ -1,0 +1,448 @@
+/* SmartNautica captain and crew: approved K1–K16.
+   Main colour: the SmartNautica logo blue #1A5276. Crew: Concerto #D9D9D8 · Glacial Salt #B1BBC8 · Ocean City #7C94B8.
+   Captain keeps a dark bridge look built from Deep Blue; crew keeps a bright deck built from Concerto.
+   Dashboards keep rectangular partitions (6–8 px corners, 1 px partition lines). Loaded only for captain and crew. */
+
+/* ── K1 Tokens (every text pair checked at 4.5:1 or better) ── */
+body.sn-theme-captain {
+  /* Captain: Deep Ocean. Near-black navy taken from the logo's hue, the logo blue #1A5276 as the accent,
+     mist #e9f1f6 for "act here", sky #b2d5e2 and warm grey #d3d0c8 for secondary text */
+  --fx-page: #071722;
+  --fx-card: #0D2536;
+  --fx-raised: #133049;
+  --fx-sunken: #0A1D2B;
+  --fx-line: #1A5276;          /* logo blue partition lines */
+  --fx-line-soft: #163B55;
+  --fx-ink: #e9f1f6;           /* 13.8:1 on cards */
+  --fx-muted: #b2d5e2;         /* 10.1:1 */
+  --fx-faint: #d3d0c8;         /* 10.2:1 */
+  --fx-link: #b2d5e2;
+  --fx-primary: #e9f1f6;       /* mist: "act here", with logo-blue text (7.3:1) */
+  --fx-on-primary: #1A5276;
+  --fx-primary-hover: #FFFFFF;
+  --fx-tonal: #133049;
+  --fx-on-tonal: #e9f1f6;
+  --fx-field: #6E9DBE;         /* input borders, 5.4:1 */
+  --fx-nav-on: #1A5276;        /* logo blue: the current page, the avatar */
+  --fx-on-nav: #FFFFFF;        /* 8.4:1 */
+  --fx-stand: #e9f1f6;         /* the one standout card: mist on the dark ocean */
+  --fx-on-stand: #0D2536;      /* 13.8:1 */
+  --fx-stand-sub: #2F4E66;     /* 7.7:1 */
+  --fx-stand-line: #b2d5e2;
+  --fx-bar: #2E7BAD;           /* a lighter tint of the logo blue so phase progress shows on the dark cards */
+  --fx-hatch: #163B55;
+  --fx-shadow: 0 10px 24px rgba(0, 6, 12, 0.5);
+  --fx-ok-bg: #1D5A48; --fx-ok: #c4f1de;
+  --fx-pend-bg: #3E3C7A; --fx-pend: #ddd8ff;
+  --fx-bad-bg: #7A2424; --fx-bad: #ffd9d9;
+  --fx-done-bg: #1B3A52; --fx-done: #e9f1f6;
+  --fx-sts-bg: #b2d5e2; --fx-sts: #0B2A3F;
+}
+body.sn-theme-crew {
+  --fx-page: #E4E5E6;
+  --fx-card: #FFFFFF;
+  --fx-raised: #F4F5F7;
+  --fx-sunken: #EEF0F3;
+  --fx-line: #B1BBC8;          /* Glacial Salt partition lines */
+  --fx-line-soft: #D9DDE3;
+  --fx-ink: #14213D;           /* 16:1 */
+  --fx-muted: #46536A;         /* 7.8:1 */
+  --fx-faint: #5A6679;         /* 5.8:1 (was #94a3b8 at 2.6:1) */
+  --fx-link: #1A5276;          /* logo blue, 8.4:1 (was #0284c7 at 4.1:1) */
+  --fx-primary: #1A5276;
+  --fx-on-primary: #FFFFFF;    /* 8.4:1 */
+  --fx-primary-hover: #123E5A;
+  --fx-tonal: #E3EEF5;
+  --fx-on-tonal: #1A5276;      /* 7.0:1 */
+  --fx-field: #7C94B8;         /* Ocean City input borders, 3.1:1 */
+  --fx-nav-on: #1A5276;
+  --fx-on-nav: #FFFFFF;
+  --fx-stand: #1A5276;         /* the one standout card: logo blue on a light page */
+  --fx-on-stand: #FFFFFF;
+  --fx-stand-sub: #D9D9D8;     /* 5.9:1 */
+  --fx-stand-line: #3B78A1;
+  --fx-bar: #7C94B8;
+  --fx-hatch: #D9DDE3;
+  --fx-shadow: 0 8px 20px rgba(20, 33, 61, 0.14);
+  --fx-ok-bg: #E3F1DF; --fx-ok: #2B6B2F;
+  --fx-pend-bg: #ECE8F8; --fx-pend: #4F43A6;
+  --fx-bad-bg: #F9E3DF; --fx-bad: #A3241C;
+  --fx-done-bg: #E4E7EC; --fx-done: #3A4558;
+  --fx-sts-bg: #DCEAF2; --fx-sts: #1A5276;
+}
+
+/* Hand the tokens to the shared components (app.css, experience.css, the quick-action button) */
+body.sn-fleet {
+  --text-primary: var(--fx-ink);
+  --text-secondary: var(--fx-muted);
+  --card-bg: var(--fx-card);
+  --card-border: var(--fx-line);
+  --chart-bar: var(--fx-bar);
+  --chart-grid: var(--fx-line-soft);
+  --chart-label: var(--fx-muted);
+  --sn-surface: var(--fx-card);
+  --sn-raised: var(--fx-raised);
+  --sn-sunken: var(--fx-sunken);
+  --sn-ink: var(--fx-ink);
+  --sn-muted: var(--fx-muted);
+  --sn-faint: var(--fx-faint);
+  --sn-line: var(--fx-line-soft);
+  --sn-accent: var(--fx-bar);
+  --sn-accent-strong: var(--fx-primary);
+  --sn-accent-soft: var(--fx-tonal);
+  --sn-accent-ink: var(--fx-link);
+  --sn-on-accent: var(--fx-on-primary);
+  --sn-hero-a: #1A5276;
+  --sn-hero-b: #113A54;
+  --sn-hero-ink: #FFFFFF;
+  --sn-mark: var(--fx-tonal);
+  background: var(--fx-page);
+  background-image: none;
+  color: var(--fx-ink);
+}
+body.sn-theme-crew { --sn-hero-b: #7C94B8; }
+
+/* ── K4 Top bar: five named links, 40 px targets, rectangular like the dashboard ── */
+body.sn-fleet .sn-nav {
+  background: var(--fx-page); border-bottom: 1px solid var(--fx-line); box-shadow: none; height: 68px; padding: 0 32px;
+}
+body.sn-fleet .sn-nav-title { color: var(--fx-ink); font-weight: 600; }
+body.sn-fleet .sn-nav-links { gap: 4px; }
+body.sn-fleet .sn-nav-link { height: 40px; padding: 0 14px; border-radius: 6px; color: var(--fx-muted); font-size: 0.92rem; font-weight: 500; }
+body.sn-fleet .sn-nav-link::after { display: none; }
+body.sn-fleet .sn-nav-link:hover { background: var(--fx-tonal); color: var(--fx-ink); }
+body.sn-fleet .sn-nav-link.active { background: var(--fx-nav-on); color: var(--fx-on-nav); font-weight: 600; }
+body.sn-fleet .sn-nav-icon-btn { width: 40px; height: 40px; border-radius: 6px; color: var(--fx-ink); }
+body.sn-fleet .sn-nav-icon-btn:hover { background: var(--fx-tonal); color: var(--fx-ink); }
+body.sn-fleet .sn-avatar { background: var(--fx-nav-on); color: var(--fx-on-nav); border: 0; border-radius: 6px; font-weight: 600; }
+body.sn-fleet .sn-avatar-btn { border-radius: 8px; }
+body.sn-fleet .sn-avatar-btn:hover, body.sn-fleet .sn-menu.is-open .sn-avatar-btn { background: var(--fx-tonal); border-color: transparent; }
+body.sn-fleet .sn-profile-dropdown, body.sn-fleet .sn-menu-panel { background: var(--fx-card); border-color: var(--fx-line); }
+
+/* ── Page frame, K5 type ── */
+body.sn-fleet .sn-page { padding: 32px 40px 48px; max-width: 1480px; margin-inline: auto; }
+body.sn-fleet .sn-page-title { color: var(--fx-ink); font-weight: 300; font-size: 2.4rem; letter-spacing: -0.02em; }
+body.sn-fleet .sn-page-sub { color: var(--fx-muted); }
+body.sn-fleet .sn-head-icon { background: var(--fx-tonal); border-color: var(--fx-line-soft); color: var(--fx-link); border-radius: 8px; }
+
+/* ── Rectangular partitions (kept, as requested): 8 px corners and a 1 px partition line ── */
+body.sn-fleet .sn-card,
+body.sn-fleet .sn-card-glass,
+body.sn-fleet .sn-panel,
+body.sn-fleet .sn-stat,
+body.sn-fleet .sn-table-wrap,
+body.sn-fleet .sn-vessel-card,
+body.sn-fleet .sn-weather-card,
+body.sn-fleet .sn-ai-panel,
+body.sn-fleet .sn-rdv-panel,
+body.sn-fleet .sn-op-row {
+  background: var(--fx-card); border: 1px solid var(--fx-line); border-radius: 8px; box-shadow: none;
+}
+body.sn-fleet .sn-card:hover { transform: none; border-color: var(--fx-line); box-shadow: none; }
+body.sn-fleet .sn-vessel-card:hover, body.sn-fleet .sn-op-link:hover .sn-op-row { border-color: var(--fx-field); box-shadow: var(--fx-shadow); }
+body.sn-fleet .sn-table-wrap .sn-table-wrap { border: 0; border-radius: 0; }
+body.sn-fleet .sn-stat { padding: 22px 24px; }
+body.sn-fleet .sn-stat::before { width: 4px; background: var(--fx-bar); }
+body.sn-fleet .sn-stat-green::before { background: #3F9A45; }
+body.sn-fleet .sn-stat-amber::before { background: #C98A1B; }
+body.sn-fleet .sn-stat-label { color: var(--fx-muted); }
+body.sn-fleet .sn-stat-value { color: var(--fx-ink); font-weight: 300; font-size: 2.6rem; letter-spacing: -0.03em; }
+body.sn-fleet .sn-stat-sub { color: var(--fx-faint); }
+body.sn-fleet .sn-rdv-header, body.sn-fleet .sn-ai-header { background: var(--fx-sunken); border-bottom-color: var(--fx-line); }
+
+/* ── K2 Buttons from the reference sheet: rectangles, 48 px, icon + label; filled, outlined, tonal, text ── */
+body.sn-fleet .sn-btn {
+  min-height: 48px; padding: 0 20px; border-radius: 30px; font-weight: 600; letter-spacing: 0.02em; justify-content: center;
+  box-shadow: none; transition: background 0.18s, box-shadow 0.18s, border-color 0.18s, transform 0.18s;
+}
+body.sn-fleet .sn-btn .sn-icon { flex-shrink: 0; }
+body.sn-fleet .sn-btn-sm { min-height: 44px; padding: 0 14px; font-size: 0.9rem; }
+body.sn-fleet .sn-btn-lg { min-height: 56px; padding: 0 28px; }
+body.sn-fleet .sn-btn-primary { background: var(--fx-primary); color: var(--fx-on-primary); }
+body.sn-fleet .sn-btn-primary:hover { background: var(--fx-primary-hover); box-shadow: var(--fx-shadow); transform: translateY(-1px); }
+body.sn-fleet .sn-btn-ghost { background: transparent; color: var(--fx-link); border: 1.5px solid var(--fx-field); }
+body.sn-fleet .sn-btn-ghost:hover { border-color: var(--fx-ink); color: var(--fx-ink); background: transparent; box-shadow: var(--fx-shadow); }
+body.sn-fleet .sn-btn-teal { background: var(--fx-tonal); color: var(--fx-on-tonal); }
+body.sn-fleet .sn-btn-teal:hover { background: var(--fx-raised); box-shadow: var(--fx-shadow); }
+body.sn-fleet .sn-btn-danger { background: #C21818; color: #FFFFFF; }
+body.sn-fleet .sn-btn-danger:hover { background: #9E1212; box-shadow: var(--fx-shadow); }
+body.sn-fleet .sn-btn-hold { border-radius: 30px; }
+body.sn-fleet .sn-btn:focus-visible { outline: 3px solid var(--fx-link); outline-offset: 2px; }
+body.sn-fleet .sn-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ── Forms ── */
+body.sn-fleet .sn-input, body.sn-fleet .sn-select, body.sn-fleet .sn-textarea {
+  background: var(--fx-raised); border: 1.5px solid var(--fx-field); border-radius: 6px; color: var(--fx-ink);
+}
+body.sn-theme-crew .sn-input, body.sn-theme-crew .sn-select, body.sn-theme-crew .sn-textarea { background: #FFFFFF; }
+body.sn-fleet .sn-input::placeholder, body.sn-fleet .sn-textarea::placeholder { color: var(--fx-faint); }
+body.sn-fleet .sn-select option { background: var(--fx-card); color: var(--fx-ink); }
+body.sn-fleet .sn-input:focus, body.sn-fleet .sn-select:focus, body.sn-fleet .sn-textarea:focus { border-color: var(--fx-link); box-shadow: 0 0 0 3px var(--fx-tonal); }
+body.sn-fleet .sn-label { color: var(--fx-muted); }
+body.sn-fleet .sn-search-field { border-radius: 6px; height: 48px; background: var(--fx-raised); border: 1.5px solid var(--fx-field); }
+body.sn-theme-crew .sn-search-field { background: #FFFFFF; }
+body.sn-fleet .sn-search-sm { height: 40px; }
+body.sn-fleet .sn-chip span { min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1.5px solid var(--fx-field); background: transparent; color: var(--fx-ink); }
+body.sn-fleet .sn-chip:hover span { border-color: var(--fx-ink); }
+body.sn-fleet .sn-chip input:checked + span, body.sn-fleet .sn-chip.is-on span { background: var(--fx-nav-on); border-color: var(--fx-nav-on); color: var(--fx-on-nav); }
+
+/* ── Tables ── */
+body.sn-fleet .sn-table th { background: var(--fx-sunken); color: var(--fx-muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; border-bottom: 1px solid var(--fx-line); }
+body.sn-fleet .sn-table td { color: var(--fx-ink); background: transparent; border-bottom: 1px solid var(--fx-line-soft); }
+body.sn-fleet .sn-table tr:hover td { background: var(--fx-raised); }
+body.sn-fleet .sn-table a { color: var(--fx-ink); text-decoration: none; }
+body.sn-fleet .sn-table a:hover { color: var(--fx-link); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── K3 Status pills: small rectangles with a symbol and a word ── */
+body.sn-fleet .sn-badge { border: 0; border-radius: 6px; padding: 5px 10px; gap: 6px; font-size: 0.76rem; font-weight: 600; text-transform: none; letter-spacing: 0.01em; white-space: nowrap; }
+body.sn-fleet .sn-badge::before { width: auto; height: auto; border-radius: 0; background: none; font-size: 0.85em; line-height: 1; }
+body.sn-fleet .sn-badge-active, body.sn-fleet .sn-badge-underway { background: var(--fx-ok-bg); color: var(--fx-ok); }
+body.sn-fleet .sn-badge-active::before { content: '●'; }
+body.sn-fleet .sn-badge-underway::before { content: '→'; }
+body.sn-fleet .sn-badge-pending { background: var(--fx-pend-bg); color: var(--fx-pend); }
+body.sn-fleet .sn-badge-pending::before { content: '◐'; }
+body.sn-fleet .sn-badge-suspended { background: var(--fx-bad-bg); color: var(--fx-bad); }
+body.sn-fleet .sn-badge-suspended::before { content: '■'; }
+body.sn-fleet .sn-badge-cancelled { background: transparent; color: var(--fx-muted); box-shadow: inset 0 0 0 1.5px var(--fx-field); }
+body.sn-fleet .sn-badge-cancelled::before { content: '✕'; }
+body.sn-fleet .sn-badge-completed, body.sn-fleet .sn-badge-idle, body.sn-fleet .sn-badge-anchored { background: var(--fx-done-bg); color: var(--fx-done); }
+body.sn-fleet .sn-badge-completed::before { content: '✓'; }
+body.sn-fleet .sn-badge-idle::before { content: '○'; }
+body.sn-fleet .sn-badge-anchored::before { content: '◇'; }
+body.sn-fleet .sn-badge-sts_operation, body.sn-fleet .sn-badge-maintenance { background: var(--fx-sts-bg); color: var(--fx-sts); }
+body.sn-fleet .sn-badge-sts_operation::before { content: '⇄'; }
+body.sn-fleet .sn-badge-maintenance::before { content: '!'; }
+body.sn-fleet .sn-status-dot { border: 0; }
+
+/* ── K12 Checklist: 48 px rows, "x of 6" and Advance phase together ── */
+body.sn-fleet .sn-rdv-checklist-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; color: var(--fx-ink); }
+body.sn-fleet .sn-rdv-checklist-sub { color: var(--fx-faint); }
+body.sn-fleet .sn-rdv-check-item {
+  min-height: 48px; padding: 6px 12px; margin-bottom: 6px; border: 1px solid var(--fx-line-soft); border-radius: 6px;
+  background: var(--fx-raised); display: flex; align-items: center; gap: 12px; cursor: pointer;
+}
+body.sn-fleet .sn-rdv-check-item input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--fx-nav-on); }
+body.sn-fleet .sn-rdv-check-item:has(input:checked) { border-color: #3F9A45; }
+body.sn-fleet .sn-rdv-check-item:has(input:disabled) { cursor: default; }
+body.sn-fleet .sn-rdv-check-by { color: var(--fx-ok); }
+body.sn-fleet .sn-cl-advance .sn-btn { width: 100%; }
+
+/* ── Older views colour text inline for the original dark theme: map those to readable tokens (K1) ── */
+body.sn-fleet .sn-main [style*="color:#64748b"],
+body.sn-fleet .sn-main [style*="color:#475569"],
+body.sn-fleet .sn-main [style*="color:#334155"] { color: var(--fx-faint) !important; }
+body.sn-fleet .sn-main [style*="color:#94a3b8"] { color: var(--fx-muted) !important; }
+body.sn-fleet .sn-main [style*="color:#0ea5e9"],
+body.sn-fleet .sn-main [style*="color:#38bdf8"],
+body.sn-fleet .sn-main [style*="color:#7dd3fc"],
+body.sn-fleet .sn-main [style*="color:#22d3ee"] { color: var(--fx-link) !important; }
+body.sn-fleet .sn-main [style*="background:rgba(14,165,233"] { background: var(--fx-tonal) !important; }
+body.sn-fleet .sn-main [style*="solid rgba(14,165,233"] { border-color: var(--fx-line-soft) !important; }
+body.sn-theme-crew .sn-main [style*="color:white"]:not([style*="background"]),
+body.sn-theme-crew .sn-main [style*="color: white"]:not([style*="background"]),
+body.sn-theme-crew .sn-main [style*="color:#fff"]:not([style*="background"]) { color: var(--fx-ink) !important; }
+body.sn-fleet .sn-main svg[stroke="#0ea5e9"] { stroke: var(--fx-link); }
+
+/* Weather map chrome follows the theme; the forecast colour scales stay the same */
+body.sn-theme-captain .sn-wx, body.sn-theme-captain .sn-wxpanel {
+  --wx-panel: rgba(13, 37, 54, 0.95); --wx-solid: #0D2536; --wx-line: #1A5276; --wx-text: #e9f1f6; --wx-strong: #FFFFFF;
+  --wx-muted: #b2d5e2; --wx-faint: #d3d0c8; --wx-hover: rgba(178, 213, 226, 0.12); --wx-on-bg: #1A5276; --wx-on-text: #FFFFFF;
+  --wx-btn-bg: #e9f1f6; --wx-btn-text: #1A5276; --wx-btn-hover: #FFFFFF; --wx-focus: #e9f1f6; --wx-panel-bg: #071722;
+}
+body.sn-theme-crew .sn-wx, body.sn-theme-crew .sn-wxpanel {
+  --wx-panel: rgba(255, 255, 255, 0.96); --wx-solid: #FFFFFF; --wx-line: #B1BBC8; --wx-text: #14213D; --wx-strong: #14213D;
+  --wx-muted: #46536A; --wx-faint: #5A6679; --wx-hover: rgba(26, 82, 118, 0.08); --wx-on-bg: #1A5276; --wx-on-text: #FFFFFF;
+  --wx-btn-bg: #1A5276; --wx-btn-text: #FFFFFF; --wx-btn-hover: #123E5A; --wx-focus: #14213D; --wx-panel-bg: #E4E5E6;
+}
+
+/* ══ Captain and crew dashboard (K7–K10, K13, K14, K16) ══ */
+.sf-page { display: flex; flex-direction: column; gap: 22px; }
+.sf-page > .sn-page-header { margin-bottom: 0; }
+.sf-date { font-size: 0.9rem; color: var(--fx-muted); margin-bottom: 4px; }
+.sf-muted { color: var(--fx-muted); font-size: 0.88rem; }
+.sf-link { font-size: 0.9rem; font-weight: 600; color: var(--fx-link); text-decoration: none; }
+.sf-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sf-row-between { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sf-card { background: var(--fx-card); border: 1px solid var(--fx-line); border-radius: 8px; padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sf-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--fx-line-soft); }
+.sf-card-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--fx-ink); }
+.sf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: stretch; }
+.sf-span { grid-column: 1 / -1; }
+.sf-grid-crew { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .sf-grid-crew { grid-template-columns: minmax(0, 1fr); } }
+
+/* K8 fleet bar: rectangular segments */
+.sf-fleetbar { display: flex; flex-direction: column; gap: 6px; }
+.sf-fleetbar-labels, .sf-fleetbar-track { display: flex; gap: 6px; }
+.sf-fleetbar-labels span { flex: 1 1 0; min-width: 72px; padding: 0 12px; font-size: 0.82rem; color: var(--fx-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-seg {
+  flex: 1 1 0; min-width: 72px; height: 42px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center;
+  font-size: 0.88rem; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; transition: box-shadow 0.18s, transform 0.18s;
+}
+.sf-seg:hover { transform: translateY(-1px); box-shadow: var(--fx-shadow); }
+.sf-seg:focus-visible { outline: 3px solid var(--fx-link); outline-offset: 2px; }
+.sf-seg-sts { background: var(--fx-nav-on); color: var(--fx-on-nav); }
+.sf-seg-way { background: var(--fx-primary); color: var(--fx-on-primary); }
+body.sn-theme-crew .sf-seg-way { background: #7C94B8; color: #0B1730; }
+.sf-seg-anchor { background: var(--fx-card); color: var(--fx-ink); box-shadow: inset 0 0 0 1.5px var(--fx-field); }
+.sf-seg-idle { background: repeating-linear-gradient(135deg, var(--fx-hatch) 0 2px, var(--fx-card) 2px 10px); color: var(--fx-ink); box-shadow: inset 0 0 0 1px var(--fx-line-soft); }
+.sf-seg-maint { background: var(--fx-pend-bg); color: var(--fx-pend); }
+.sf-seg-act { background: var(--fx-tonal); color: var(--fx-on-tonal); box-shadow: inset 0 0 0 1.5px var(--fx-field); }
+body.sn-theme-captain .sf-seg-act { background: #d3d0c8; color: #0E2240; box-shadow: none; }
+
+/* K9 / K13 the one standout card (Von Restorff) */
+.sf-standout { background: var(--fx-stand); color: var(--fx-on-stand); border-color: var(--fx-stand); }
+.sf-standout h2 { margin: 0; font-size: 1.45rem; font-weight: 500; line-height: 1.25; color: inherit; text-wrap: balance; }
+.sf-standout p { margin: 0; font-size: 0.95rem; line-height: 1.55; }
+.sf-standout small { font-size: 0.82rem; line-height: 1.45; color: var(--fx-stand-sub); }
+.sf-eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fx-stand-sub); }
+.sf-btn-onstand { align-self: flex-start; background: var(--fx-on-stand); color: var(--fx-stand); }
+.sf-btn-onstand:hover { box-shadow: var(--fx-shadow); transform: translateY(-1px); }
+body.sn-theme-captain .sf-btn-onstand { background: #1A5276; color: #FFFFFF; }
+body.sn-theme-crew .sf-btn-onstand { background: #FFFFFF; color: #1A5276; }
+
+/* Phase steps */
+.sf-steps { display: flex; gap: 4px; }
+.sf-steps i { flex: 1; height: 6px; border-radius: 2px; background: var(--fx-line-soft); }
+.sf-steps i.is-done { background: var(--fx-ink); }
+.sf-steps i.is-now { background: var(--fx-bar); }
+.sf-standout .sf-steps i { background: color-mix(in srgb, var(--fx-on-stand) 20%, transparent); }
+.sf-standout .sf-steps i.is-done { background: var(--fx-on-stand); }
+.sf-standout .sf-steps i.is-now { background: #7C94B8; }
+
+/* K10 live operations and rows */
+.sf-live-list { display: flex; flex-direction: column; gap: 8px; }
+.sf-live { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--fx-line-soft); border-radius: 6px; background: var(--fx-raised); color: var(--fx-ink); text-decoration: none; transition: border-color 0.18s, box-shadow 0.18s; }
+.sf-live:hover { border-color: var(--fx-field); box-shadow: var(--fx-shadow); }
+.sf-live strong { font-weight: 500; }
+.sf-live .sf-muted { font-size: 0.8rem; }
+.sf-rows { display: flex; flex-direction: column; }
+.sf-rowlink { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 8px 6px; border-top: 1px solid var(--fx-line-soft); color: var(--fx-ink); text-decoration: none; }
+.sf-rowlink:first-child { border-top: 0; }
+.sf-rowlink:hover { background: var(--fx-raised); }
+.sf-rowmain { min-width: 0; overflow-wrap: anywhere; }
+.sf-trlink { cursor: pointer; }
+
+/* K13 my vessel */
+.sf-myship-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.sf-myship-head h2 { font-size: 1.9rem; font-weight: 400; margin-top: 4px; }
+.sf-myship-head p { font-size: 0.88rem; color: var(--fx-stand-sub); margin-top: 4px; }
+.sf-myship-op { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--fx-stand-line); border-radius: 6px; font-size: 0.92rem; }
+.sf-myship-wx { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--fx-stand-line); border-radius: 6px; }
+.sf-myship-wx div { padding: 12px 14px; border-left: 1px solid var(--fx-stand-line); }
+.sf-myship-wx div:first-child { border-left: 0; }
+.sf-myship-wx dt { font-size: 0.78rem; color: var(--fx-stand-sub); }
+.sf-myship-wx dd { margin: 4px 0 0; font-size: 1.9rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.sf-myship-wx dd small { font-size: 0.85rem; margin-left: 4px; }
+.sf-myship-wx dd.is-ok { color: inherit; }
+.sf-myship-wx dd.is-bad { font-weight: 500; }
+.sf-standout .sn-badge { background: rgba(255, 255, 255, 0.16); color: inherit; }
+body.sn-theme-captain .sf-standout .sn-badge { background: #b2d5e2; color: #0E2240; }
+body.sn-theme-captain .sf-seg-way { background: #b2d5e2; color: #0E2240; }
+body.sn-theme-captain .sn-stat::before { background: #2E7BAD; }
+body.sn-theme-captain .sn-stat-green::before { background: #e9f1f6; }
+body.sn-theme-captain .sn-stat-amber::before { background: #d3d0c8; }
+
+/* K14 events */
+.sf-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sf-events li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-top: 1px solid var(--fx-line-soft); }
+.sf-events li:first-child { border-top: 0; }
+.sf-events strong { display: block; font-size: 0.9rem; font-weight: 500; color: var(--fx-ink); overflow-wrap: anywhere; }
+.sf-events small { font-size: 0.78rem; color: var(--fx-faint); }
+.sf-ev { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; }
+.sf-ev-ok { background: var(--fx-ok-bg); color: var(--fx-ok); }
+.sf-ev-bad { background: var(--fx-bad-bg); color: var(--fx-bad); }
+.sf-ev-info { background: var(--fx-sts-bg); color: var(--fx-sts); }
+
+/* K16 not assigned yet */
+.sf-unassigned { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; border-style: dashed; border-width: 1.5px; border-color: var(--fx-field); }
+.sf-unassigned > div { flex: 1 1 360px; min-width: 0; }
+.sf-unassigned h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 600; }
+.sf-unassigned p { margin: 0; color: var(--fx-muted); line-height: 1.55; }
+.sf-unassigned strong { color: var(--fx-ink); }
+.sf-unassigned-icon { width: 60px; height: 60px; border-radius: 8px; display: grid; place-items: center; background: var(--fx-tonal); color: var(--fx-link); flex-shrink: 0; }
+
+/* ══ K11 operations list (same building blocks as admin, in these themes) ══ */
+.sa-card { background: var(--fx-card); border: 1px solid var(--fx-line); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sa-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.sa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sa-chip { height: 40px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--fx-field); background: transparent; color: var(--fx-ink); font: 500 0.9rem var(--font-sans); cursor: pointer; }
+.sa-chip span { color: var(--fx-muted); font-variant-numeric: tabular-nums; }
+.sa-chip:hover { border-color: var(--fx-ink); }
+.sa-chip[aria-pressed="true"] { background: var(--fx-nav-on); border-color: var(--fx-nav-on); color: var(--fx-on-nav); }
+.sa-chip[aria-pressed="true"] span { color: var(--fx-on-nav); opacity: 0.8; }
+.sa-chip:focus-visible { outline: 3px solid var(--fx-link); outline-offset: 2px; }
+.sa-search { height: 40px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 8px; background: var(--fx-raised); border: 1.5px solid var(--fx-field); color: var(--fx-muted); min-width: min(240px, 100%); }
+body.sn-theme-crew .sa-search { background: #FFFFFF; }
+.sa-search:focus-within { border-color: var(--fx-link); box-shadow: 0 0 0 3px var(--fx-tonal); }
+.sa-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: 400 0.92rem var(--font-sans); color: var(--fx-ink); }
+.sa-search input::placeholder { color: var(--fx-faint); }
+.sa-table-wrap { overflow-x: auto; border: 1px solid var(--fx-line-soft); border-radius: 6px; }
+.sa-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 0.92rem; }
+.sa-table th { padding: 10px 12px; text-align: left; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--fx-muted); background: var(--fx-sunken); border-bottom: 1px solid var(--fx-line); }
+.sa-table td { padding: 12px; border-top: 1px solid var(--fx-line-soft); color: var(--fx-ink); vertical-align: middle; }
+.sa-table a { color: inherit; text-decoration: none; }
+.sa-table a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sa-rowlink { cursor: pointer; }
+.sa-rowlink:hover td { background: var(--fx-raised); }
+.sa-rowlink.is-hold td, .sa-rowlink.is-hold:hover td { background: var(--fx-stand); color: var(--fx-on-stand); }
+.sa-rowlink.is-hold .sa-muted { color: var(--fx-stand-sub); }
+.sa-num { font-variant-numeric: tabular-nums; }
+.sa-right, .sa-table .sa-right { text-align: right; }
+.sa-muted { color: var(--fx-muted); }
+.sa-note { margin: 0; font-size: 0.82rem; color: var(--fx-faint); }
+.sa-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 16px; color: var(--fx-muted); }
+
+/* ── Narrow screens ── */
+@media (max-width: 760px) {
+  body.sn-fleet .sn-nav { height: auto; padding: 10px 16px; flex-wrap: wrap; row-gap: 8px; }
+  body.sn-fleet .sn-nav-actions { margin-left: auto; }
+  body.sn-fleet .sn-nav-links { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  body.sn-fleet .sn-nav-link { flex: 1; justify-content: center; padding: 0 6px; }
+  body.sn-fleet .sn-page { padding: 24px 16px 40px; }
+  body.sn-fleet .sn-page-title { font-size: 1.9rem; }
+  .sf-fleetbar-labels { display: none; }
+  .sf-fleetbar-track { flex-wrap: wrap; }
+  .sf-seg { flex: 1 1 auto !important; min-width: max-content; }
+  .sf-seg::before { content: attr(data-label) '\00a0·\00a0'; font-weight: 400; }
+  .sf-myship-wx { grid-template-columns: 1fr; }
+  .sf-myship-wx div { border-left: 0; border-top: 1px solid var(--fx-stand-line); }
+  .sf-myship-wx div:first-child { border-top: 0; }
+}
+
+/* Text the original dark theme coloured white: give it the theme's ink so it shows on light cards too */
+body.sn-fleet .sn-rdv-title, body.sn-fleet .sn-rdv-vessel-name, body.sn-fleet .sn-rdv-stat-val,
+body.sn-fleet .sn-rdv-phase-step.active .sn-rdv-phase-label, body.sn-fleet .sn-co2-main, body.sn-fleet .sn-vessel-name,
+body.sn-fleet .sn-weather-location, body.sn-fleet .sn-weather-metric-val, body.sn-fleet .sn-ai-title, body.sn-fleet .sn-ai-metric-value,
+body.sn-fleet .sn-transit-name, body.sn-fleet .sn-transit-left, body.sn-fleet .sn-admin-ctl-label strong, body.sn-fleet .sn-request-box strong,
+body.sn-fleet .sn-rdv-checklist-title, body.sn-fleet .sn-rdv-phase-desc { color: var(--fx-ink); }
+body.sn-fleet .sn-rdv-panel { border-color: var(--fx-line); }
+body.sn-fleet .sn-rdv-vessel-card { background: var(--fx-raised); }
+body.sn-fleet .sn-rdv-phase-dot { background: var(--fx-card); border-color: var(--fx-line); }
+body.sn-fleet .sn-rdv-phase-connector { background: var(--fx-line-soft); }
+body.sn-fleet .sn-rdv-progress-bar, body.sn-fleet .sn-transit-bar { background: var(--fx-line-soft); }
+/* Status colours written inline for a dark page: darker shades on the crew's light page (4.5:1 or better) */
+body.sn-theme-crew .sn-main [style*="color:#22c55e"], body.sn-theme-crew .sn-main [style*="color:#4ade80"],
+body.sn-theme-crew .sn-main [style*="color:#86efac"] { color: #2B6B2F !important; }
+body.sn-theme-crew .sn-main [style*="color:#f59e0b"], body.sn-theme-crew .sn-main [style*="color:#fbbf24"] { color: #8A5A00 !important; }
+body.sn-theme-crew .sn-main [style*="color:#ef4444"], body.sn-theme-crew .sn-main [style*="color:#fca5a5"] { color: #A3241C !important; }
+body.sn-theme-crew .sn-main [style*="color:#2dd4bf"] { color: #0F6B62 !important; }
+
+/* The logo is the same blue as the captain's bar, so it sits on a small mist tile to stay visible */
+body.sn-theme-captain .sn-nav-brand img { background: #e9f1f6; border-radius: 8px; padding: 3px; box-sizing: content-box; }
+
+/* Captain: the hero cover and the quick-action "+" carry the logo blue */
+body.sn-theme-captain { --sn-hero-a: #1A5276; --sn-hero-b: #0D2536; }
+/* Captain: dark smoked glass on the night page, white logo, sky-toned sea and ping */
+body.sn-theme-captain .sn-qa {
+  --qa-glass: rgba(178, 213, 226, 0.16);
+  --qa-glass-hover: rgba(178, 213, 226, 0.26);
+  --qa-glass-solid: #1E3D52;
+  --qa-edge: rgba(233, 241, 246, 0.38);
+  --qa-rim: rgba(2, 8, 18, 0.45);
+  --qa-depth: rgba(2, 8, 18, 0.28);
+  --qa-shine: rgba(255, 255, 255, 0.3);
+  --qa-ink: #FFFFFF;
+  --qa-sea: #8FBFD3;
+  --qa-ping: #8FBFD3;
+}

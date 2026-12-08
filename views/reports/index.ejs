@@ -1,0 +1,191 @@
+<%
+  const T = fleet.totals;
+  const t = kg => Math.round((kg || 0) / 1000).toLocaleString('en-US');
+  const t1 = kg => ((kg || 0) / 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const qs = `from=${period.from}&to=${period.to}`;
+
+  // Period presets in Malaysia time (C15): four chips plus Custom
+  const iso = d => d.toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 8 * 36e5); today.setUTCHours(0, 0, 0, 0);
+  const Y = today.getUTCFullYear(), M = today.getUTCMonth();
+  const ago12 = new Date(today); ago12.setUTCFullYear(Y - 1); ago12.setUTCDate(ago12.getUTCDate() + 1);
+  const qStart = Math.floor(M / 3) * 3 - 3;
+  const lq0 = new Date(Date.UTC(Y, qStart, 1)), lq1 = new Date(Date.UTC(Y, qStart + 3, 0));
+  const lm0 = new Date(Date.UTC(Y, M - 1, 1)), lm1 = new Date(Date.UTC(Y, M, 0));
+  const presets = [
+    ['This year', `${Y}-01-01`, iso(today)],
+    ['Last 12 months', iso(ago12), iso(today)],
+    ['Last quarter', iso(lq0), iso(lq1)],
+    ['Last month', iso(lm0), iso(lm1)],
+  ];
+  const onPreset = presets.find(([, f, to]) => f === period.from && to === period.to);
+  const fmtDay = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  const fleetCo2 = T.declaredCo2Kg + T.voyageCo2Kg;
+  const sorted = fleet.vessels.slice().sort((a, b) => b.totalCo2Kg - a.totalCo2Kg);
+  const maxCo2 = Math.max(1, ...sorted.map(r => r.totalCo2Kg));
+  const top = sorted[0] && sorted[0].totalCo2Kg > 0 ? sorted[0] : null;
+  const SHOW = 5;
+  const R = fleet.ratings;
+  const rated = ['A', 'B', 'C', 'D', 'E'].filter(k => R[k]);
+%>
+<div class="sn-page sa-page">
+  <div class="sn-page-header">
+    <div>
+      <h1 class="sn-page-title">Emission Reports</h1>
+      <div class="sn-page-sub">Print-ready CO₂ reports for the flag State: IMO DCS format, indicative CII and reduction measures</div>
+    </div>
+    <a href="/reports/fleet.pdf?<%= qs %>" class="sn-btn sn-btn-primary" data-no-transition download><%- icon('download') %>Fleet report PDF</a>
+  </div>
+
+  <!-- Period: four presets plus Custom (Hick, Miller) -->
+  <form class="sa-card sa-period" method="GET" action="/reports" aria-label="Reporting period">
+    <div class="sa-period-row">
+      <div class="sa-chips" role="group" aria-label="Quick periods">
+        <% presets.forEach(([label, f, to]) => { const on = f === period.from && to === period.to; %>
+          <a class="sa-chip" href="/reports?from=<%= f %>&to=<%= to %>" aria-pressed="<%= on %>"<%- on ? ' aria-current="true"' : '' %>><%= label %></a>
+        <% }) %>
+        <button type="button" class="sa-chip sa-chip-dashed" id="periodCustom" aria-expanded="<%= !onPreset %>" aria-controls="periodFields" aria-pressed="<%= !onPreset %>">Custom…</button>
+      </div>
+      <span class="sa-period-span"><%= fmtDay(period.from) %> – <%= fmtDay(period.to) %> · <%= period.days %> days</span>
+    </div>
+    <div class="sa-period-fields" id="periodFields"<%= onPreset ? ' hidden' : '' %>>
+      <div class="sn-form-group"><label class="sn-label" for="from">From</label><input class="sn-input" type="date" id="from" name="from" value="<%= period.from %>" max="<%= period.to %>"></div>
+      <div class="sn-form-group"><label class="sn-label" for="to">To</label><input class="sn-input" type="date" id="to" name="to" value="<%= period.to %>"></div>
+      <button class="sn-btn sn-btn-ghost" type="submit"><%- icon('calendar') %>Apply period</button>
+    </div>
+    <% if (period.errors.length) { %><div class="sn-field-error"><%= period.errors.join(' ') %></div><% } %>
+  </form>
+
+  <dl class="sa-kpis sa-kpis-wide">
+    <div class="sa-kpi"><dt>Fleet CO₂ <small>declared <%= t(T.declaredCo2Kg) %> + voyage <%= t(T.voyageCo2Kg) %></small></dt><dd><%= t(fleetCo2) %><small>t</small></dd></div>
+    <div class="sa-kpi"><dt>Fuel burned <small><%= T.records %> records from <%= T.reporting %> of <%= T.vessels %> ships</small></dt><dd><%= t(T.declaredFuelKg + T.voyageFuelKg) %><small>t</small></dd></div>
+    <div class="sa-kpi"><dt>Distance sailed <small>logged sea-route legs</small></dt><dd><%= Math.round(T.distanceNm).toLocaleString('en-US') %><small>NM</small></dd></div>
+    <div class="sa-kpi"><dt>CO₂ avoided <small>anti-idling and just-in-time arrival</small></dt><dd><%= t(T.avoidedKg) %><small>t</small></dd></div>
+  </dl>
+
+  <div class="sa-row">
+    <!-- Per-ship reports (Fitts: the same two buttons in the same place on every row) -->
+    <section class="sa-card sa-flex-2" aria-labelledby="shipsH">
+      <header class="sa-card-head">
+        <h2 id="shipsH">Per-ship reports</h2>
+        <label class="sa-search">
+          <%- icon('search', { size: 16 }) %><span class="sr-only">Filter ships</span>
+          <input type="search" id="repFilter" placeholder="Ship, IMO or type" value="<%= query %>" autocomplete="off">
+        </label>
+      </header>
+      <div class="sa-table-wrap">
+        <table class="sa-table sa-rep" id="repTable">
+          <thead><tr><th>Ship</th><th class="sa-rep-bar">CO₂ this period</th><th>CII</th><th class="sa-right">Report</th></tr></thead>
+          <tbody>
+            <% sorted.forEach((r, i) => { const v = r.vessel; %>
+              <tr data-search="<%= [v.name, v.imo_number, v.vessel_type, v.flag_state, v.owner_company, v.fuel_type].filter(Boolean).join(' ').toLowerCase() %>"<%= i >= SHOW ? ' data-extra hidden' : '' %>>
+                <td><strong class="sa-ship"><%= v.name %></strong><span class="sa-sub"><%= v.vessel_type %> · <%= v.imo_number %> · <%= v.fuel_type %></span></td>
+                <td class="sa-rep-bar">
+                  <span class="sa-bar" title="Declared <%= t1(r.dec.co2Kg) %> t · voyage <%= t1(r.voy.co2Kg) %> t"><i class="<%= top && r === top ? 'is-top' : '' %>" style="width:<%= (r.totalCo2Kg / maxCo2 * 100).toFixed(1) %>%"></i></span>
+                  <span class="sa-num"><%= r.totalCo2Kg ? t(r.totalCo2Kg) + ' t' : '—' %></span>
+                </td>
+                <td><% if (r.intensity.applicable) { %><span class="sn-cii sn-cii-<%= r.intensity.rating %>" title="AER <%= r.intensity.attained %> vs required <%= r.intensity.required %>"><%= r.intensity.rating %></span><% } else { %><span class="sn-cii sn-cii-na" title="<%= r.intensity.reason %>">Not rated</span><% } %></td>
+                <td class="sa-right">
+                  <span class="sa-rep-actions">
+                    <a class="sa-round" href="/reports/vessel/<%= v.id %>.pdf?<%= qs %>&inline=1" target="_blank" rel="noopener" data-no-transition aria-label="Preview <%= v.name %> report in a new tab" title="Preview"><%- icon('eye', { size: 18 }) %></a>
+                    <a class="sn-btn sn-btn-teal sn-btn-sm" href="/reports/vessel/<%= v.id %>.pdf?<%= qs %>" data-no-transition download aria-label="Download <%= v.name %> report PDF">PDF</a>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <div class="sa-empty" id="repNone" hidden><%- icon('compass', { size: 28 }) %><span>No ship matches that filter.</span></div>
+      </div>
+      <% if (sorted.length > SHOW) { %><button type="button" class="sa-more" id="repMore">Show <%= sorted.length - SHOW %> more ships →</button><% } %>
+    </section>
+
+    <div class="sa-flex-1 sa-stack">
+      <% if (top) { %>
+      <!-- Highest emitter: the one dark card on the page (Von Restorff) -->
+      <section class="sa-card sa-card-dark" aria-labelledby="topH">
+        <span class="sa-eyebrow">Highest emitter this period</span>
+        <h2 id="topH" class="sa-top-name"><%= top.vessel.name %></h2>
+        <div class="sa-attn-big"><span><%= t(top.totalCo2Kg) %> t</span><%= Math.round(top.totalCo2Kg / Math.max(1, fleetCo2) * 100) %>% of the fleet</div>
+        <p class="sa-attn-sub"><%= top.vessel.vessel_type %> · <%= top.vessel.imo_number %> · <%= top.intensity.applicable ? `indicative CII ${top.intensity.rating}` : 'CII not rated for this period' %>.</p>
+        <a class="sn-btn sn-btn-primary sa-block" href="/reports/vessel/<%= top.vessel.id %>.pdf?<%= qs %>" data-no-transition download><%- icon('download') %>Download its report</a>
+      </section>
+      <% } %>
+
+      <section class="sa-card" aria-labelledby="ciiH">
+        <header class="sa-card-head"><h2 id="ciiH">CII ratings, indicative</h2></header>
+        <div class="sa-cii-bar" role="img" aria-label="<%= rated.map(k => `${R[k]} rated ${k}`).concat(R.na ? [`${R.na} not rated`] : []).join(', ') || 'No ratings' %>">
+          <% rated.forEach(k => { %><span class="sn-cii-<%= k %>" style="flex-grow:<%= R[k] %>"><%= k %> · <%= R[k] %></span><% }) %>
+          <% if (R.na) { %><span class="sa-cii-na" style="flex-grow:<%= R.na %>">Not rated · <%= R.na %></span><% } %>
+        </div>
+        <p class="sa-note"><%= ['B', 'C', 'D', 'E', 'A'].filter(k => !R[k]).length ? `No ship rated ${['A','B','C','D','E'].filter(k => !R[k]).join(', ')}. ` : '' %>Not rated: under 5,000 GT, no reference line for its type, or no distance logged.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="sa-row">
+    <section class="sa-card sa-flex-1" aria-labelledby="pdfH">
+      <header class="sa-card-head"><h2 id="pdfH">What each PDF contains</h2></header>
+      <ol class="sn-checklist">
+        <li>Ship particulars: IMO, MMSI, flag, tonnage, engine, fuel and carbon factor</li>
+        <li>Fuel oil consumption and CO₂ by fuel type (IMO DCS format)</li>
+        <li>Monthly CO₂ profile, declared records and voyage log</li>
+        <li>STS operations with cargo and counterpart ship</li>
+        <li>Indicative CII rating on the A–E scale</li>
+        <li>Reduction measures quantified from the ship's own data</li>
+        <li>Data quality notes, methodology and a signed declaration block</li>
+      </ol>
+    </section>
+    <section class="sa-card sa-flex-1" aria-labelledby="logH">
+      <header class="sa-card-head"><h2 id="logH">Recently issued</h2></header>
+      <% if (log.length) { %>
+        <ul class="sn-log">
+          <% log.forEach(l => { %>
+            <li>
+              <span class="sn-log-icon"><%- icon(l.kind === 'fleet' ? 'report' : 'ship', { size: 16 }) %></span>
+              <span><strong><%= l.kind === 'fleet' ? 'Fleet report' : l.vessel_name %></strong><small class="sn-mono"><%= l.report_no %></small></span>
+              <span class="sn-log-when"><%= fmt.ago(l.created_at) %><small>@<%= l.username %></small></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p class="sa-note">No reports issued yet. Each download is logged here with its report number for audit.</p>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const input = document.getElementById('repFilter'), rows = Array.from(document.querySelectorAll('#repTable tbody tr'));
+  const more = document.getElementById('repMore');
+  let expanded = false;
+  function apply() {
+    const terms = input.value.trim().toLowerCase().replace(/^imo\s*/, '').split(/\s+/).filter(Boolean);
+    let n = 0;
+    rows.forEach(r => {
+      const ok = terms.every(t => r.dataset.search.includes(t));
+      // Without a filter only the first five show until "Show more" (Miller)
+      r.hidden = !ok || (!terms.length && !expanded && r.hasAttribute('data-extra'));
+      n += ok;
+    });
+    document.getElementById('repNone').hidden = n !== 0;
+    document.getElementById('repTable').hidden = n === 0;
+    if (more) more.hidden = expanded || terms.length > 0;
+  }
+  input.addEventListener('input', apply);
+  if (more) more.addEventListener('click', () => { expanded = true; apply(); });
+  if (input.value) apply();
+  const custom = document.getElementById('periodCustom'), fields = document.getElementById('periodFields');
+  custom.addEventListener('click', () => {
+    fields.hidden = !fields.hidden;
+    custom.setAttribute('aria-expanded', String(!fields.hidden));
+    if (!fields.hidden) document.getElementById('from').focus();
+  });
+  // Downloads take a moment to build; show it on the button
+  document.querySelectorAll('a[download]').forEach(a => a.addEventListener('click', () => {
+    a.classList.add('is-busy'); setTimeout(() => a.classList.remove('is-busy'), 2500);
+  }));
+})();
+</script>

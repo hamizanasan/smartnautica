@@ -1,0 +1,226 @@
+<%
+  const tabs = [['profile', 'user', 'Profile', 'Name, role and contact details'], ['account', 'lock', 'Account & security', 'Email and password'], ['preferences', 'settings', 'Preferences', 'Notifications, motion and start page']];
+  const active = tabs.some(t => t[0] === tab) ? tab : 'profile';
+  const v = k => form[k] == null ? '' : form[k];
+  const err = k => errors[k] ? `<div class="sn-field-error" id="err-${k}">${errors[k].replace(/</g, '&lt;')}</div>` : `<div class="sn-field-error" id="err-${k}"></div>`;
+  const inv = k => errors[k] ? ' is-invalid" aria-invalid="true' : '';
+  const landingLabel = { dashboard: 'Dashboard', map: 'Map', vessels: user.role === 'admin' ? 'Vessels' : 'Search Engine', operations: 'STS Operations', reports: 'Emission Reports' };
+%>
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div class="sn-head-with-icon">
+      <span class="sn-head-icon"><%- icon('settings', { size: 26 }) %></span>
+      <div>
+        <h1 class="sn-page-title sn-title-plain">Settings</h1>
+        <div class="sn-page-sub">Manage your SmartNautica account, @<%= user.username %></div>
+      </div>
+    </div>
+    <a href="/profile" class="sn-btn sn-btn-ghost"><%- icon('user') %>View profile</a>
+  </div>
+
+  <% if (notice) { %>
+    <div class="sn-notice" role="status"><%- icon('check', { size: 18 }) %><%= notice %></div>
+  <% } %>
+
+  <div class="sn-settings">
+    <nav class="sn-settings-nav" aria-label="Settings sections" role="tablist">
+      <% tabs.forEach(([key, ic, label, sub]) => { %>
+        <a href="?tab=<%= key %>" class="sn-settings-tab <%= key === active ? 'is-active' : '' %>" role="tab" aria-selected="<%= key === active %>" aria-controls="panel-<%= key %>" data-tab="<%= key %>" data-no-transition>
+          <span class="sn-settings-tab-icon"><%- icon(ic, { size: 18 }) %></span>
+          <span><strong><%= label %></strong><small><%= sub %></small></span>
+        </a>
+      <% }) %>
+    </nav>
+
+    <div class="sn-settings-body">
+      <!-- Profile -->
+      <section class="sn-panel sn-settings-panel" id="panel-profile" role="tabpanel" <%= active !== 'profile' ? 'hidden' : '' %>>
+        <header class="sn-panel-head"><h2><%- icon('user', { size: 18 }) %>Profile</h2><span class="sn-panel-note">Shown on your profile and on STS operations</span></header>
+        <div class="sn-settings-preview">
+          <span class="sn-pf-avatar sn-pf-avatar-sm" id="avatarPreview"><%= user.initials %></span>
+          <div><strong id="namePreview"><%= v('full_name') || user.username %></strong><small>@<%= user.username %> · <%= user.role %></small></div>
+        </div>
+        <form method="POST" action="/settings/profile" class="sn-settings-form" novalidate>
+          <div class="sn-form-grid sn-form-grid-2">
+            <div class="sn-form-group">
+              <label class="sn-label" for="full_name">Full name <span class="sn-req" aria-hidden="true">*</span></label>
+              <input class="sn-input<%- inv('full_name') %>" id="full_name" name="full_name" value="<%= v('full_name') %>" maxlength="80" required autocomplete="name" aria-describedby="err-full_name">
+              <%- err('full_name') %>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="job_title">Rank or job title</label>
+              <input class="sn-input<%- inv('job_title') %>" id="job_title" name="job_title" value="<%= v('job_title') %>" maxlength="60" placeholder="<%= user.role === 'captain' ? 'Master, Chief Officer…' : user.role === 'crew' ? 'Bosun, AB, Pumpman…' : 'Fleet Superintendent…' %>" aria-describedby="err-job_title">
+              <%- err('job_title') %>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="company">Company</label>
+              <input class="sn-input<%- inv('company') %>" id="company" name="company" value="<%= v('company') %>" maxlength="100" autocomplete="organization" aria-describedby="err-company">
+              <%- err('company') %>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="country">Country</label>
+              <input class="sn-input<%- inv('country') %>" id="country" name="country" value="<%= v('country') %>" maxlength="56" list="countryList" autocomplete="country-name" aria-describedby="err-country">
+              <datalist id="countryList">
+                <% ['Malaysia', 'Singapore', 'Indonesia', 'Brunei', 'Philippines', 'Thailand', 'Vietnam', 'India', 'China', 'Japan', 'Korea', 'Australia'].forEach(c => { %><option value="<%= c %>"><% }) %>
+              </datalist>
+              <%- err('country') %>
+            </div>
+            <div class="sn-form-group">
+              <label class="sn-label" for="phone">Phone</label>
+              <input class="sn-input<%- inv('phone') %>" id="phone" name="phone" type="tel" value="<%= v('phone') %>" maxlength="20" placeholder="+60 12-345 6789" autocomplete="tel" aria-describedby="err-phone">
+              <%- err('phone') %>
+            </div>
+          </div>
+          <div class="sn-form-group" style="margin-top:24px">
+            <label class="sn-label" for="bio">About you</label>
+            <textarea class="sn-textarea<%- inv('bio') %>" id="bio" name="bio" maxlength="280" rows="3" placeholder="Certificates, trades sailed, vessels commanded…" aria-describedby="err-bio bioCount"><%= v('bio') %></textarea>
+            <div class="sn-field-row"><%- err('bio') %><span class="sn-counter" id="bioCount"><%= String(v('bio')).length %> / 280</span></div>
+          </div>
+          <div class="sn-form-actions"><button class="sn-btn sn-btn-primary" type="submit"><%- icon('check') %>Save profile</button></div>
+        </form>
+      </section>
+
+      <!-- Account & security -->
+      <section class="sn-settings-panel" id="panel-account" role="tabpanel" <%= active !== 'account' ? 'hidden' : '' %>>
+        <div class="sn-panel">
+          <header class="sn-panel-head"><h2><%- icon('mail', { size: 18 }) %>Email address</h2><span class="sn-panel-note">Used to sign in</span></header>
+          <form method="POST" action="/settings/account" class="sn-settings-form" novalidate>
+            <div class="sn-form-grid sn-form-grid-2">
+              <div class="sn-form-group">
+                <label class="sn-label" for="email">Email</label>
+                <input class="sn-input<%- inv('email') %>" id="email" name="email" type="email" value="<%= v('email') %>" required autocomplete="email" aria-describedby="err-email">
+                <%- err('email') %>
+              </div>
+              <div class="sn-form-group">
+                <label class="sn-label" for="current_password_email">Current password</label>
+                <div class="sn-pw">
+                  <input class="sn-input<%- inv('current_password_email') %>" id="current_password_email" name="current_password" type="password" autocomplete="current-password" aria-describedby="err-current_password_email">
+                  <button type="button" class="sn-pw-toggle" aria-label="Show password"><%- icon('eye', { size: 18 }) %></button>
+                </div>
+                <%- err('current_password_email') %>
+              </div>
+            </div>
+            <div class="sn-form-actions"><button class="sn-btn sn-btn-primary" type="submit"><%- icon('check') %>Update email</button></div>
+          </form>
+        </div>
+
+        <div class="sn-panel">
+          <header class="sn-panel-head"><h2><%- icon('lock', { size: 18 }) %>Password</h2><span class="sn-panel-note">At least 8 characters</span></header>
+          <form method="POST" action="/settings/password" class="sn-settings-form" novalidate>
+            <input type="text" name="username" value="<%= user.email %>" autocomplete="username" hidden readonly tabindex="-1" aria-hidden="true">
+            <div class="sn-form-grid sn-form-grid-3">
+              <% [['current_password', 'Current password', 'current-password'], ['new_password', 'New password', 'new-password'], ['confirm_password', 'Repeat new password', 'new-password']].forEach(([k, label, ac]) => { %>
+                <div class="sn-form-group">
+                  <label class="sn-label" for="<%= k %>"><%= label %></label>
+                  <div class="sn-pw">
+                    <input class="sn-input<%- inv(k) %>" id="<%= k %>" name="<%= k %>" type="password" autocomplete="<%= ac %>" <%- k === 'new_password' ? 'minlength="8"' : '' %> aria-describedby="err-<%= k %>">
+                    <button type="button" class="sn-pw-toggle" aria-label="Show password"><%- icon('eye', { size: 18 }) %></button>
+                  </div>
+                  <% if (k === 'new_password') { %><div class="sn-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></div><% } %>
+                  <%- err(k) %>
+                </div>
+              <% }) %>
+            </div>
+            <div class="sn-form-actions"><button class="sn-btn sn-btn-primary" type="submit"><%- icon('lock') %>Change password</button></div>
+          </form>
+        </div>
+
+        <div class="sn-panel sn-panel-quiet">
+          <header class="sn-panel-head"><h2><%- icon('shield', { size: 18 }) %>Sign-in protection</h2></header>
+          <p class="sn-panel-text">Five wrong passwords lock sign-in for 15 minutes. Your last sign-in was <strong><%= user.last_login_at ? fmt.dateTime(user.last_login_at) : 'this session' %></strong> (Malaysia time). If you did not sign in then, change your password now.</p>
+        </div>
+      </section>
+
+      <!-- Preferences -->
+      <section class="sn-panel sn-settings-panel" id="panel-preferences" role="tabpanel" <%= active !== 'preferences' ? 'hidden' : '' %>>
+        <header class="sn-panel-head"><h2><%- icon('settings', { size: 18 }) %>Preferences</h2></header>
+        <form method="POST" action="/settings/preferences" class="sn-settings-form" novalidate>
+          <div class="sn-pref">
+            <div class="sn-pref-text">
+              <strong><%- icon('bell', { size: 16 }) %>Notification pop-ups</strong>
+              <small>Slide-up alerts for STS requests, weather warnings and stops. Turned off, alerts still collect under the bell.</small>
+            </div>
+            <label class="sn-switch"><input type="checkbox" name="pref_toasts" value="on" <%= form.pref_toasts !== 0 ? 'checked' : '' %>><span class="sn-switch-track"><span class="sn-switch-thumb"></span></span><span class="sr-only">Notification pop-ups</span></label>
+          </div>
+
+          <fieldset class="sn-pref">
+            <legend class="sn-pref-text">
+              <strong><%- icon('wave', { size: 16 }) %>Page animations</strong>
+              <small>Page transitions and icon motion. Your device's reduce-motion setting is always respected.</small>
+            </legend>
+            <div class="sn-segment">
+              <label><input type="radio" name="pref_motion" value="full" <%= form.pref_motion !== 'reduced' ? 'checked' : '' %>><span>Full</span></label>
+              <label><input type="radio" name="pref_motion" value="reduced" <%= form.pref_motion === 'reduced' ? 'checked' : '' %>><span>Reduced</span></label>
+            </div>
+          </fieldset>
+
+          <div class="sn-pref">
+            <div class="sn-pref-text">
+              <strong><%- icon('compass', { size: 16 }) %>Start page</strong>
+              <small>Where you land after signing in.</small>
+            </div>
+            <div class="sn-form-group">
+              <label class="sr-only" for="pref_landing">Start page</label>
+              <select class="sn-select<%- inv('pref_landing') %>" id="pref_landing" name="pref_landing" aria-describedby="err-pref_landing">
+                <% landings.forEach(k => { %><option value="<%= k %>" <%= (form.pref_landing || 'dashboard') === k ? 'selected' : '' %>><%= landingLabel[k] %></option><% }) %>
+              </select>
+              <%- err('pref_landing') %>
+            </div>
+          </div>
+          <div class="sn-form-actions"><button class="sn-btn sn-btn-primary" type="submit"><%- icon('check') %>Save preferences</button></div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Tabs switch in place; the URL keeps the tab so a reload or a saved form returns to it
+  const tabs = document.querySelectorAll('.sn-settings-tab');
+  tabs.forEach(t => t.addEventListener('click', e => {
+    e.preventDefault();
+    tabs.forEach(x => { const on = x === t; x.classList.toggle('is-active', on); x.setAttribute('aria-selected', on); });
+    document.querySelectorAll('.sn-settings-panel').forEach(p => { p.hidden = p.id !== 'panel-' + t.dataset.tab; });
+    history.replaceState(null, '', '?tab=' + t.dataset.tab);
+  }));
+
+  // Live preview of the name and initials
+  const name = document.getElementById('full_name');
+  if (name) name.addEventListener('input', () => {
+    const n = name.value.trim();
+    document.getElementById('namePreview').textContent = n || '<%= user.username %>';
+    const w = n.replace(/^(capt(ain)?|mr|ms|mrs|dr)\.?\s+/i, '').split(/\s+/).filter(x => x && !/^(bin|binti|bt|b\.|a\/l|a\/p|@)$/i.test(x) && /^[A-Za-z]/.test(x));
+    const ini = w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '';
+    document.getElementById('avatarPreview').textContent = ini || '<%= user.username[0].toUpperCase() %>';
+  });
+
+  // Character counter
+  const bio = document.getElementById('bio');
+  if (bio) bio.addEventListener('input', () => { document.getElementById('bioCount').textContent = bio.value.length + ' / 280'; });
+
+  // Show / hide passwords
+  document.querySelectorAll('.sn-pw-toggle').forEach(b => b.addEventListener('click', () => {
+    const i = b.previousElementSibling, show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    b.classList.toggle('is-on', show);
+  }));
+
+  // Password strength: length, mixed case, digits, symbols
+  const np = document.getElementById('new_password');
+  if (np) np.addEventListener('input', () => {
+    const s = np.value;
+    const score = s.length < 8 ? (s ? 1 : 0) : 1 + (/[a-z]/.test(s) && /[A-Z]/.test(s)) + /\d/.test(s) + (/[^A-Za-z0-9]/.test(s) || s.length >= 14);
+    np.closest('.sn-form-group').querySelector('.sn-strength').dataset.score = score;
+  });
+
+  // Clear a field's error when it is edited
+  document.querySelectorAll('.sn-settings-form .is-invalid').forEach(f => f.addEventListener('input', () => {
+    f.classList.remove('is-invalid'); f.removeAttribute('aria-invalid');
+    const e = document.getElementById(f.getAttribute('aria-describedby').split(' ')[0]); if (e) e.textContent = '';
+  }, { once: true }));
+  const first = document.querySelector('.sn-settings-panel:not([hidden]) .is-invalid');
+  if (first) first.focus();
+})();
+</script>

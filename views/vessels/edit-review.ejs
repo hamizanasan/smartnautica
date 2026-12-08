@@ -1,0 +1,59 @@
+<%#
+  Step 2 of 2: the captain checks each change, before and after, and confirms. Only this page's confirm
+  button saves, and it sends nothing but the one-time token: the server saves the changes it kept at review.
+  Locals: vessel, changes ([{ label, from_text, to_text }]), token, confirmError.
+%>
+<div class="sn-page sn-page-sm sn-page-center">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">Review changes to <%= vessel.name %></div>
+      <div class="sn-page-sub">Step 2 of 2 · Nothing is saved until you confirm</div>
+    </div>
+    <a href="/vessels/<%= vessel.id %>/edit?resume=1" class="sn-btn sn-btn-ghost">← Change something</a>
+  </div>
+
+  <% if (confirmError) { %><div class="sn-alert sn-alert-error mb-3" role="alert"><%= confirmError %></div><% } %>
+
+  <div class="sn-card sn-card-static">
+    <table class="sn-table sn-change-table">
+      <caption class="sn-form-section-title"><%= changes.length %> detail<%= changes.length === 1 ? '' : 's' %> will change</caption>
+      <thead><tr><th scope="col">Detail</th><th scope="col">Now</th><th scope="col">After saving</th></tr></thead>
+      <tbody>
+        <% changes.forEach(c => { %>
+          <tr>
+            <th scope="row"><%= c.label %></th>
+            <td><del><%= c.from_text %></del></td>
+            <td><ins><%= c.to_text %></ins></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <p class="sn-form-hint sn-change-note">
+      <%- icon('bell', { size: 15 }) %>When you save, the fleet administrators are notified of these changes,
+      with your name, username, email and phone number from your profile.
+    </p>
+
+    <form method="POST" action="/vessels/<%= vessel.id %>/edit/confirm" id="confirmForm">
+      <input type="hidden" name="token" value="<%= token %>">
+      <label class="sn-check sn-change-confirm">
+        <input type="checkbox" name="confirm" value="yes" id="confirmCheck" required<%= confirmError ? ' aria-invalid="true"' : '' %>>
+        <span>I confirm these changes to <strong><%= vessel.name %></strong> are correct.</span>
+      </label>
+      <div class="sn-form-actions">
+        <a href="/vessels/<%= vessel.id %>/edit?resume=1" class="sn-btn sn-btn-ghost">Change something</a>
+        <button class="sn-btn sn-btn-primary" type="submit" id="confirmBtn"><%- icon('check', { size: 16 }) %>Confirm and save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// The save button waits for the tick (the server checks it too)
+(function () {
+  var check = document.getElementById('confirmCheck'), btn = document.getElementById('confirmBtn');
+  var sync = function () { btn.disabled = !check.checked; };
+  check.addEventListener('change', sync);
+  sync();
+})();
+</script>

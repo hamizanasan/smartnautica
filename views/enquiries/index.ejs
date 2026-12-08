@@ -1,0 +1,48 @@
+<div class="sn-page sn-enquiries">
+  <div class="sn-page-header">
+    <div class="sn-head-with-icon">
+      <span class="sn-head-icon"><%- icon('mail', { size: 26 }) %></span>
+      <div>
+        <h1 class="sn-page-title sn-title-plain">Enquiries</h1>
+        <p class="sn-page-sub">
+          Questions and feedback sent from the About Us page.
+          <%= total %> in total<%= unread ? `, ${unread} new` : '' %>.
+        </p>
+      </div>
+    </div>
+    <a href="/about#enquiry" class="sn-btn sn-btn-ghost sn-btn-sm"><%- icon('info', { size: 16 }) %>View the form</a>
+  </div>
+
+  <% if (enquiries.length) { %>
+    <ol class="sn-enq-list">
+      <% enquiries.forEach(e => { %>
+        <li class="sn-enq<%= e.read_at ? '' : ' is-new' %>">
+          <div class="sn-enq-head">
+            <a class="sn-enq-from" href="mailto:<%= encodeURIComponent(e.email).replace(/%40/g, '@') %>?subject=<%= encodeURIComponent('Re: your SmartNautica enquiry') %>">
+              <%- icon('mail', { size: 16 }) %><%= e.email %>
+            </a>
+            <% if (!e.read_at) { %><span class="sn-enq-new">New</span><% } %>
+            <span class="sn-enq-who">
+              <% if (e.username) { %>
+                <%- icon('user', { size: 14 }) %><%= e.full_name || e.username %> · @<%= e.username %> · <%= e.role %>
+              <% } else { %>
+                Signed-out visitor
+              <% } %>
+            </span>
+            <time datetime="<%= fmt.toDate(e.created_at) ? fmt.toDate(e.created_at).toISOString() : '' %>" title="<%= fmt.dateTime(e.created_at) %>"><%= fmt.ago(e.created_at) %></time>
+          </div>
+          <p class="sn-enq-msg"><%= e.message %></p>
+        </li>
+      <% }) %>
+    </ol>
+    <% if (total > limit) { %><p class="sn-panel-note">Showing the newest <%= limit %> of <%= total %>.</p><% } %>
+  <% } else { %>
+    <div class="sn-panel">
+      <div class="sn-empty">
+        <span class="sn-empty-icon"><%- icon('mail', { size: 36 }) %></span>
+        <div class="sn-empty-title">No enquiries yet</div>
+        <div class="sn-empty-text">Questions and feedback sent from the About Us page will appear here.</div>
+      </div>
+    </div>
+  <% } %>
+</div>

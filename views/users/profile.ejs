@@ -1,0 +1,203 @@
+<%
+  const roleTitle = { admin: 'System Administrator', captain: 'Master Mariner', crew: 'Crew Member' }[user.role];
+  const t = kg => kg ? (kg / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) : '0';
+  let facts;
+  if (user.role === 'admin') {
+    facts = [
+      ['ship', extra.fleetCount, 'Registered vessels'],
+      ['crew', (extra.users.captain || 0) + (extra.users.crew || 0), `${extra.users.captain || 0} captains · ${extra.users.crew || 0} crew`],
+      ['sts', opStats.open || 0, 'Open STS operations'],
+      ['leaf', t(em.co2), 't CO₂ recorded fleet-wide'],
+      ['report', extra.reports, 'Emission reports issued'],
+    ];
+  } else if (user.role === 'captain') {
+    facts = [
+      ['ship', vessels.length, `Vessel${vessels.length === 1 ? '' : 's'} in command`],
+      ['sts', opStats.open || 0, 'Open STS operations'],
+      ['check', opStats.completed || 0, 'Transfers completed'],
+      ['fuel', (opStats.cargo || 0).toLocaleString('en-US'), 'MT cargo transferred'],
+      ['leaf', t(em.co2), 't CO₂ recorded'],
+    ];
+  } else {
+    facts = [
+      ['ship', vessels.length ? vessels[0].name : '—', 'Assigned vessel'],
+      ['user', extra.master ? (extra.master.full_name || '@' + extra.master.username) : '—', 'Master'],
+      ['sts', opStats.open || 0, 'Open STS operations'],
+      ['check', opStats.completed || 0, 'Transfers completed'],
+    ];
+  }
+  const mapVessels = vessels.filter(v => v.current_lat != null);
+%>
+<div class="sn-page sn-profile">
+
+  <!-- Cover and identity -->
+  <section class="sn-pf-hero sn-card-static" aria-label="Profile">
+    <div class="sn-pf-cover" aria-hidden="true">
+      <svg class="sn-pf-chart" viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <defs>
+          <pattern id="pfGrid" width="60" height="40" patternUnits="userSpaceOnUse"><path d="M60 0H0V40" fill="none" stroke="currentColor" stroke-width="0.6"/></pattern>
+        </defs>
+        <rect width="1200" height="200" fill="url(#pfGrid)" opacity="0.35"/>
+        <path class="sn-pf-track" d="M40 150 C 220 60, 380 170, 560 100 S 860 40, 1160 90" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 8"/>
+        <path class="sn-pf-wave sn-pf-wave-1" d="M0 170 Q 75 150 150 170 T 300 170 T 450 170 T 600 170 T 750 170 T 900 170 T 1050 170 T 1200 170 T 1350 170 V200 H0Z"/>
+        <path class="sn-pf-wave sn-pf-wave-2" d="M0 182 Q 100 166 200 182 T 400 182 T 600 182 T 800 182 T 1000 182 T 1200 182 T 1400 182 V200 H0Z"/>
+      </svg>
+      <span class="sn-pf-coord">05°17′N 115°14′E · <%= user.country || 'Malaysian waters' %></span>
+    </div>
+    <div class="sn-pf-id">
+      <div class="sn-pf-avatar" aria-hidden="true"><%= user.initials %><span class="sn-pf-online" title="Signed in"></span></div>
+      <div class="sn-pf-who">
+        <h1><%= user.displayName %></h1>
+        <div class="sn-pf-meta">
+          <span>@<%= user.username %></span>
+          <span class="sn-role-badge sn-role-<%= user.role %>"><%= user.role %></span>
+          <span><%- icon(user.role === 'admin' ? 'shield' : user.role === 'captain' ? 'helm' : 'anchor', { size: 15 }) %><%= user.job_title || roleTitle %></span>
+          <% if (user.company) { %><span><%- icon('building', { size: 15 }) %><%= user.company %></span><% } %>
+        </div>
+      </div>
+      <div class="sn-pf-actions">
+        <a href="/settings?tab=profile" class="sn-btn sn-btn-primary sn-btn-sm"><%- icon('edit', { size: 16 }) %>Edit profile</a>
+        <a href="/settings?tab=preferences" class="sn-btn sn-btn-ghost sn-btn-sm"><%- icon('settings', { size: 16 }) %>Settings</a>
+      </div>
+    </div>
+
+    <dl class="sn-pf-facts">
+      <% facts.forEach(([ic, val, label], i) => { %>
+        <div class="sn-pf-fact" style="--i:<%= i %>">
+          <span class="sn-pf-fact-icon"><%- icon(ic, { size: 20 }) %></span>
+          <dd><%= val %></dd>
+          <dt><%= label %></dt>
+        </div>
+      <% }) %>
+    </dl>
+  </section>
+
+  <div class="sn-pf-grid">
+    <div class="sn-pf-main">
+
+      <!-- Fleet -->
+      <section class="sn-panel">
+        <header class="sn-panel-head">
+          <h2><%- icon('ship', { size: 18 }) %><%= user.role === 'admin' ? 'Recently registered vessels' : user.role === 'crew' ? 'My vessel' : 'My fleet' %></h2>
+          <a href="/vessels" class="sn-link-btn">View all<%- icon('chevron-right', { size: 14 }) %></a>
+        </header>
+        <% if (vessels.length) { %>
+          <div class="sn-pf-fleet">
+            <% vessels.forEach((v, i) => { %>
+              <a href="/vessels/<%= v.id %>" class="sn-pf-ship" style="--i:<%= i %>" data-n="<%= i + 1 %>">
+                <div class="sn-pf-ship-top">
+                  <%# The number is the vessel's marker on the Fleet positions chart %>
+                  <span class="sn-pf-ship-icon"><%- icon('ship', { size: 22 }) %><b class="sn-pf-ship-n" aria-hidden="true"><%= i + 1 %></b></span>
+                  <%- vesselBadge(v.status) %>
+                </div>
+                <div class="sn-pf-ship-name"><%= v.name %></div>
+                <div class="sn-pf-ship-sub"><%= v.vessel_type %> · <%= v.flag_state || '—' %> · <%= v.imo_number %></div>
+                <dl class="sn-pf-ship-data">
+                  <div><dt>Speed</dt><dd><%= v.current_speed_knots || 0 %> kn</dd></div>
+                  <div><dt>DWT</dt><dd><%= v.deadweight_tonnage ? Math.round(v.deadweight_tonnage / 1000) + 'k t' : '—' %></dd></div>
+                  <div><dt>Crew</dt><dd><%= v.crew_count %></dd></div>
+                </dl>
+                <% if (v.open_op) { %><div class="sn-pf-ship-op"><%- icon('sts', { size: 14 }) %>In STS operation #<%= v.open_op %></div><% } %>
+              </a>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="sn-empty">
+            <span class="sn-empty-icon"><%- icon('anchor', { size: 36 }) %></span>
+            <div class="sn-empty-title"><%= user.role === 'crew' ? 'Not assigned to a vessel yet' : 'No vessels yet' %></div>
+            <div class="sn-empty-text">
+              <% if (user.role === 'crew') { %>Ask your captain to add @<%= user.username %> on their vessel's page.<% } else if (user.role === 'captain') { %><a href="/vessels/create">Register your first vessel</a> to see it here.<% } %>
+            </div>
+          </div>
+        <% } %>
+      </section>
+
+      <!-- Activity -->
+      <section class="sn-panel">
+        <header class="sn-panel-head"><h2><%- icon('activity', { size: 18 }) %>Recent activity</h2></header>
+        <% if (activity.length) { %>
+          <ol class="sn-timeline-list">
+            <% activity.forEach((a, i) => { %>
+              <li style="--i:<%= i %>">
+                <span class="sn-tl-dot sn-tone-<%= a.tone %>"><%- icon(a.icon, { size: 14 }) %></span>
+                <a href="<%= a.href %>" class="sn-tl-body">
+                  <strong><%= a.title %></strong>
+                  <span><%= a.text %></span>
+                </a>
+                <time datetime="<%= fmt.toDate(a.at) && !isNaN(fmt.toDate(a.at)) ? fmt.toDate(a.at).toISOString() : '' %>" title="<%= fmt.dateTime(a.at) %>"><%= fmt.ago(a.at) %></time>
+              </li>
+            <% }) %>
+          </ol>
+        <% } else { %>
+          <div class="sn-empty"><span class="sn-empty-icon"><%- icon('compass', { size: 36 }) %></span><div class="sn-empty-title">Nothing logged yet</div></div>
+        <% } %>
+      </section>
+    </div>
+
+    <aside class="sn-pf-side">
+      <section class="sn-panel">
+        <header class="sn-panel-head"><h2><%- icon('user', { size: 18 }) %>About</h2></header>
+        <p class="sn-pf-bio"><%= user.bio || (user.role === 'admin' ? 'Oversees fleet operations, STS safety and emission reporting for SmartNautica.' : 'Add a short introduction in Settings: certificates, trades sailed, or the vessels you command.') %></p>
+        <ul class="sn-pf-about">
+          <li><%- icon('mail') %><span>Email</span><b><%= user.email %></b></li>
+          <li><%- icon('phone') %><span>Phone</span><b><%= user.phone || '—' %></b></li>
+          <li><%- icon('building') %><span>Company</span><b><%= user.company || '—' %></b></li>
+          <li><%- icon('globe') %><span>Country</span><b><%= user.country || '—' %></b></li>
+          <li><%- icon('calendar') %><span>Member since</span><b><%= fmt.date(user.created_at) %></b></li>
+          <li><%- icon('clock') %><span>Last sign-in</span><b><%= user.last_login_at ? fmt.dateTime(user.last_login_at) : 'This session' %></b></li>
+        </ul>
+      </section>
+
+      <section class="sn-panel">
+        <header class="sn-panel-head"><h2><%- icon('pin', { size: 18 }) %>Fleet positions</h2><span class="sn-panel-note"><%= mapVessels.length %> on chart</span></header>
+        <%- include('../partials/fleet-chart', { chart, map }) %>
+      </section>
+
+      <% if (user.role === 'admin') { %>
+        <a href="/reports" class="sn-pf-cta">
+          <span class="sn-pf-cta-icon"><%- icon('report', { size: 26 }) %></span>
+          <span><strong>Emission reports</strong><small>Ship and fleet PDFs for the flag State</small></span>
+          <%- icon('chevron-right') %>
+        </a>
+      <% } %>
+    </aside>
+  </div>
+</div>
+
+<script>
+// Fleet positions: pointing at a marker or at its vessel card lights both up and names the vessel in a small
+// label box on the chart (placed in chart units, so it stays on the marker at any size)
+(function () {
+  const fig = document.getElementById('pfChart');
+  if (!fig) return;
+  const X = +fig.dataset.x, Y = +fig.dataset.y, W = +fig.dataset.w, H = +fig.dataset.h;
+  const tip = fig.querySelector('.sn-fc-tip');
+  const marks = [...fig.querySelectorAll('.sn-fc-mark')];
+  const cards = [...document.querySelectorAll('.sn-pf-ship[data-n]')];
+  function show(n) {
+    const m = marks.find(k => k.dataset.n === n);
+    marks.forEach(k => k.classList.toggle('is-on', k === m));
+    fig.classList.toggle('has-on', !!m);
+    cards.forEach(c => c.classList.toggle('is-on', !!m && c.dataset.n === n));
+    if (!m) { tip.hidden = true; return; }
+    tip.replaceChildren();
+    const b = document.createElement('strong'); b.textContent = m.dataset.n + '. ' + m.dataset.name;
+    const s = document.createElement('span'); s.textContent = m.dataset.meta;
+    tip.append(b, s);
+    const x = (+m.dataset.mx - X) / W, y = (+m.dataset.my - Y) / H, below = y < 0.3;
+    tip.style.left = Math.min(Math.max(x * 100, 20), 80) + '%';
+    tip.style.top = (y * 100 + (below ? 9 : -9)) + '%';
+    tip.classList.toggle('is-below', below);
+    tip.hidden = false;
+  }
+  const off = () => show(null);
+  marks.forEach(m => {
+    m.addEventListener('pointerenter', () => show(m.dataset.n)); m.addEventListener('pointerleave', off);
+    m.addEventListener('focus', () => show(m.dataset.n)); m.addEventListener('blur', off);
+  });
+  cards.forEach(c => {
+    c.addEventListener('pointerenter', () => show(c.dataset.n)); c.addEventListener('pointerleave', off);
+    c.addEventListener('focus', () => show(c.dataset.n)); c.addEventListener('blur', off);
+  });
+})();
+</script>

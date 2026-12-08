@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/experience.css">
+  <link rel="stylesheet" href="/css/charts.css">
+  <% if (user && user.role === 'admin') { %><link rel="stylesheet" href="/css/admin.css"><% } %>
+  <% if (user && user.role !== 'admin') { %><link rel="stylesheet" href="/css/fleet.css"><% } %>
+  <link rel="stylesheet" href="/css/type.css">
+  <link rel="stylesheet" href="/css/ai-glass.css">
+  <%- typeof extraHead !== 'undefined' ? extraHead : '' %>
+</head>
+<body class="sn-body<%= user ? ` sn-theme-${user.role}` : '' %><%= user && user.role !== 'admin' ? ' sn-fleet' : '' %>"
+  data-motion="<%= user && user.pref_motion === 'reduced' ? 'reduced' : 'full' %>"
+  data-toasts="<%= user && user.pref_toasts === 0 ? 'off' : 'on' %>">
+<%- include('partials/icons') %>
+<div class="sn-progress" aria-hidden="true"></div>
+
+<% if (user) {
+  // Controllers may name the page; otherwise it follows from the URL
+  const ap = typeof activePage !== 'undefined' ? activePage
+    : /^\/emissions\/history/.test(path) ? 'emissions'
+    : /^\/emissions/.test(path) ? 'calculator'
+    : ((path.match(/^\/(vessels|operations|reports|weather|map|dashboard|profile|settings|about|enquiries)/) || [])[1] || '');
+  const links = user.role === 'admin'
+    ? [['/map', 'map', 'map', 'Weather Forecast'], ['/vessels', 'vessels', 'ship', 'Vessels'], ['/operations', 'operations', 'sts', 'STS Operations'],
+       ['/emissions/history', 'emissions', 'leaf', 'Analytics'], ['/reports', 'reports', 'report', 'Reports']]
+    // Captain and crew (K4): five plainly named links; the CO₂ calculator lives in the quick-action button
+    : [['/dashboard', 'dashboard', 'helm', 'Dashboard'], ['/operations', 'operations', 'sts', 'Operations'],
+       ['/vessels', 'vessels', 'ship', user.role === 'crew' ? 'My vessel' : 'Vessels'], ['/map', 'map', 'map', 'Map'],
+       ['/weather', 'weather', 'route', 'Weather routing']];
+  const fleetUi = user.role === 'captain' || user.role === 'crew';
+%>
+<nav class="sn-nav" aria-label="Main">
+  <a href="/dashboard" class="sn-nav-brand">
+    <img src="/images/smartnautica.png" alt="" width="32" height="32" style="object-fit:contain">
+    <span class="sn-nav-title">SmartNautica</span>
+  </a>
+
+  <div class="sn-nav-links">
+    <% links.forEach(([href, key, ic, label]) => { %>
+      <a href="<%= href %>" class="sn-nav-link <%= ap === key ? 'active' : '' %>" title="<%= label %>"<%- ap === key ? ' aria-current="page"' : '' %>>
+        <%- icon(ic, { size: 18 }) %><span class="sn-nav-label"><%= label %></span>
+      </a>
+    <% }) %>
+  </div>
+
+  <div class="sn-nav-actions">
+    <%# About Us: a labelled link for every role; on phones the label folds away and the icon stays %>
+    <a href="/about" class="sn-nav-icon-btn sn-nav-about <%= ap === 'about' ? 'active' : '' %>" title="About Us"<%- ap === 'about' ? ' aria-current="page"' : '' %>>
+      <%- icon('info', { size: 20 }) %><span class="sn-nav-about-label">About Us</span>
+    </a>
+    <% if (!fleetUi) { %>
+    <a href="/emissions" class="sn-nav-icon-btn <%= ap === 'calculator' ? 'active' : '' %>" title="CO₂ Calculator" aria-label="CO₂ Calculator"><%- icon('gauge', { size: 20 }) %></a>
+    <a href="/dashboard" class="sn-nav-icon-btn <%= ap === 'dashboard' ? 'active' : '' %>" title="Dashboard" aria-label="Dashboard"><%- icon('helm', { size: 20 }) %></a>
+    <% } %>
+
+    <div class="sn-menu" data-menu>
+      <button class="sn-nav-icon-btn sn-bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications" title="Notifications" data-menu-btn>
+        <%- icon('bell', { size: 20 }) %><span class="sn-bell-count" hidden></span>
+      </button>
+      <div class="sn-menu-panel sn-notif-panel" role="region" aria-label="Notifications" data-menu-panel>
+        <div class="sn-menu-head"><span>Notifications</span><button type="button" class="sn-link-btn" id="snReadAll">Mark all read</button></div>
+        <div class="sn-notif-list" id="snNotifList"><div class="sn-notif-empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <div class="sn-menu" data-menu>
+      <button class="sn-avatar-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <%= user.displayName %>" data-menu-btn>
+        <span class="sn-avatar"><%= user.initials %></span>
+        <%- icon('chevron-down', { size: 14, cls: 'sn-avatar-caret' }) %>
+      </button>
+      <div class="sn-menu-panel sn-profile-dropdown" data-menu-panel>
+        <a href="/profile" class="sn-menu-card">
+          <span class="sn-avatar sn-avatar-lg"><%= user.initials %></span>
+          <span class="sn-menu-who">
+            <strong><%= user.displayName %></strong>
+            <span>@<%= user.username %></span>
+            <span class="sn-role-badge sn-role-<%= user.role %>"><%= user.role %></span>
+          </span>
+        </a>
+        <a href="/profile" class="sn-menu-item"><%- icon('user') %>My Profile</a>
+        <a href="/settings" class="sn-menu-item"><%- icon('settings') %>Settings</a>
+        <% if (user.role === 'admin') { %><a href="/reports" class="sn-menu-item"><%- icon('report') %>Emission Reports</a><% } %>
+        <% if (user.role === 'admin') { %><a href="/enquiries" class="sn-menu-item"><%- icon('mail') %>Enquiries</a><% } %>
+        <a href="/logout" class="sn-menu-item sn-menu-danger" data-no-transition><%- icon('logout') %>Sign Out</a>
+      </div>
+    </div>
+  </div>
+</nav>
+<% } %>
+
+<main class="sn-main" id="main">
+  <%- body %>
+</main>
+<% if (user && (user.role === 'captain' || user.role === 'crew')) { %><%- include('partials/quick-actions') %><% } %>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/charts.js"></script>
+<%- script %>
+<%- typeof extraScripts !== 'undefined' ? extraScripts : '' %>
+</body>
+</html>

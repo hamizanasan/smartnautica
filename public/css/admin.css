@@ -1,0 +1,354 @@
+/* SmartNautica admin: Harbour Light layout and components.
+   Loaded only for the admin role, after app.css and experience.css. Colours come from the --admin-* tokens in app.css.
+   Approved draft items: C1 palette, C2 cards, C4 target sizes, C5 status pills, C6 type, C7–C10 dashboard,
+   C12–C14 operations, C15–C17 reports, C18 other pages, C19 pinned navigation. */
+
+/* ── C19 Navigation: pinned at the top, pill links (Jakob), 40 px targets (Fitts) ── */
+body.sn-theme-admin .sn-nav {
+  height: 72px; padding: 0 32px; gap: 16px;
+  background: rgba(236, 234, 228, 0.9);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--admin-line); box-shadow: none;
+}
+body.sn-theme-admin .sn-nav-title { font-weight: 600; letter-spacing: -0.02em; }
+body.sn-theme-admin .sn-nav-links { gap: 4px; padding: 5px; border-radius: 999px; background: var(--admin-surface); }
+body.sn-theme-admin .sn-nav-link {
+  height: 40px; padding: 0 16px; border-radius: 999px;
+  color: var(--admin-text); font-size: 0.92rem; font-weight: 500;
+}
+body.sn-theme-admin .sn-nav-link::after { display: none; }
+body.sn-theme-admin .sn-nav-link:hover { background: var(--admin-sunken); color: var(--admin-text); }
+body.sn-theme-admin .sn-nav-link.active { background: var(--admin-charcoal); color: var(--admin-on-charcoal); font-weight: 500; }
+body.sn-theme-admin .sn-nav-link.active .sn-icon { color: var(--admin-accent); }
+body.sn-theme-admin .sn-nav-icon-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--admin-surface); color: var(--admin-text);
+}
+body.sn-theme-admin .sn-nav-icon-btn:hover { background: var(--admin-raised); color: var(--admin-text); }
+body.sn-theme-admin .sn-nav-icon-btn.active { background: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+body.sn-theme-admin .sn-avatar { background: var(--admin-accent); color: var(--admin-text); border: 0; font-weight: 600; }
+body.sn-theme-admin .sn-avatar-btn:hover,
+body.sn-theme-admin .sn-menu.is-open .sn-avatar-btn { background: var(--admin-surface); border-color: transparent; }
+
+/* ── Page frame and type (C6: big text at weight 300) ── */
+body.sn-theme-admin .sn-page { padding: 32px 40px 56px; max-width: 1480px; margin-inline: auto; }
+body.sn-theme-admin .sn-page-title { font-weight: 300; font-size: 2.5rem; letter-spacing: -0.02em; line-height: 1.1; }
+body.sn-theme-admin .sn-page-sub { color: var(--admin-muted); }
+body.sn-theme-admin .sn-head-icon { background: var(--admin-surface); border-color: transparent; color: var(--admin-text); }
+
+/* ── C2 Cards: soft corners, no borders, on the warm ground ── */
+body.sn-theme-admin .sn-card,
+body.sn-theme-admin .sn-card-glass,
+body.sn-theme-admin .sn-panel,
+body.sn-theme-admin .sn-stat,
+body.sn-theme-admin .sn-table-wrap,
+body.sn-theme-admin .sn-vessel-card,
+body.sn-theme-admin .sn-weather-card,
+body.sn-theme-admin .sn-ai-panel,
+body.sn-theme-admin .sn-rdv-panel,
+body.sn-theme-admin .sn-op-row,
+body.sn-theme-admin .sn-quick-link {
+  background: var(--admin-surface); border-color: transparent; border-radius: 22px; box-shadow: none;
+}
+body.sn-theme-admin .sn-card:hover,
+body.sn-theme-admin .sn-vessel-card:hover,
+body.sn-theme-admin .sn-quick-link:hover,
+body.sn-theme-admin .sn-op-link:hover .sn-op-row { border-color: transparent; box-shadow: var(--shadow-md); }
+body.sn-theme-admin .sn-card:hover { transform: none; }
+body.sn-theme-admin .sn-weather-card.danger { background: #F9E3DF; }
+body.sn-theme-admin .sn-table-wrap .sn-table-wrap { border-radius: 0; }
+body.sn-theme-admin .sn-stat::before { display: none; }
+body.sn-theme-admin .sn-stat-value { font-weight: 300; font-size: 2.5rem; letter-spacing: -0.03em; }
+body.sn-theme-admin .sn-stat-label { color: var(--admin-muted); }
+body.sn-theme-admin .sn-rdv-header { background: var(--admin-sunken); border-bottom-color: var(--admin-line); }
+body.sn-theme-admin .sn-ai-header { background: var(--admin-sunken); }
+
+/* ── C4 Buttons: 48 px, pill shaped; yellow only for the page's main action ── */
+body.sn-theme-admin .sn-btn {
+  min-height: 48px; padding: 0 22px; border-radius: 30px; font-weight: 600; justify-content: center; box-shadow: none;
+}
+body.sn-theme-admin .sn-btn-sm { min-height: 44px; padding: 0 16px; font-size: 0.9rem; }
+body.sn-theme-admin .sn-btn-lg { min-height: 56px; padding: 0 30px; }
+body.sn-theme-admin .sn-btn-primary { background: var(--admin-accent); color: var(--admin-text); }
+body.sn-theme-admin .sn-btn-primary:hover { background: var(--admin-accent-strong); transform: translateY(-1px); box-shadow: none; }
+body.sn-theme-admin .sn-btn-teal { background: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+body.sn-theme-admin .sn-btn-teal:hover { background: #000000; }
+body.sn-theme-admin .sn-btn-ghost { background: transparent; color: var(--admin-text); border: 1.5px solid var(--admin-field); }
+body.sn-theme-admin .sn-btn-ghost:hover { background: var(--admin-raised); border-color: var(--admin-text); color: var(--admin-text); }
+body.sn-theme-admin .sn-btn-danger { background: var(--admin-alarm); color: #FFFFFF; }
+body.sn-theme-admin .sn-btn-danger:hover { background: #8F1D17; }
+body.sn-theme-admin .sn-btn:focus-visible { outline: 3px solid var(--admin-text); outline-offset: 2px; }
+
+/* ── Forms ── */
+body.sn-theme-admin .sn-input,
+body.sn-theme-admin .sn-select,
+body.sn-theme-admin .sn-textarea { background: var(--admin-raised); border: 1.5px solid var(--admin-field); border-radius: 14px; color: var(--admin-text); }
+body.sn-theme-admin .sn-input::placeholder,
+body.sn-theme-admin .sn-textarea::placeholder { color: var(--admin-faint); }
+body.sn-theme-admin .sn-input:focus,
+body.sn-theme-admin .sn-select:focus,
+body.sn-theme-admin .sn-textarea:focus { border-color: var(--admin-text); box-shadow: 0 0 0 3px rgba(246, 203, 69, 0.55); }
+body.sn-theme-admin .sn-label { color: var(--admin-muted); }
+body.sn-theme-admin .sn-search-field { height: 48px; border-radius: 999px; background: var(--admin-raised); border: 1.5px solid var(--admin-field); }
+body.sn-theme-admin .sn-search-sm { height: 40px; }
+body.sn-theme-admin .sn-search-field:focus-within { border-color: var(--admin-text); box-shadow: 0 0 0 3px rgba(246, 203, 69, 0.55); color: var(--admin-text); }
+
+/* Chips on the vessel registry: 40 px, charcoal when chosen */
+body.sn-theme-admin .sn-chip span { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--admin-field); background: transparent; color: var(--admin-text); }
+body.sn-theme-admin .sn-chip:hover span { background: var(--admin-raised); border-color: var(--admin-text); }
+body.sn-theme-admin .sn-chip input:checked + span,
+body.sn-theme-admin .sn-chip.is-on span { background: var(--admin-charcoal); border-color: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+
+/* ── Tables ── */
+body.sn-theme-admin .sn-table th { background: transparent; color: var(--admin-muted); font-size: 0.8rem; font-weight: 500; text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--admin-line); }
+body.sn-theme-admin .sn-table td { border-bottom-color: var(--admin-line); color: var(--admin-text); }
+body.sn-theme-admin .sn-table tr:hover td { background: var(--admin-raised); }
+
+/* ── C5 Status pills: a symbol and a word, never colour alone ── */
+body.sn-theme-admin .sn-badge {
+  border: 0; border-radius: 999px; padding: 5px 11px; gap: 6px;
+  font-size: 0.78rem; font-weight: 600; text-transform: capitalize; letter-spacing: 0; white-space: nowrap;
+}
+body.sn-theme-admin .sn-badge::before { width: auto; height: auto; border-radius: 0; background: none; font-size: 0.85em; line-height: 1; }
+body.sn-theme-admin .sn-badge-active        { background: #E3F1DF; color: #2B6B2F; }
+body.sn-theme-admin .sn-badge-active::before { content: '●'; }
+body.sn-theme-admin .sn-badge-underway      { background: #E3F1DF; color: #2B6B2F; }
+body.sn-theme-admin .sn-badge-underway::before { content: '→'; }
+body.sn-theme-admin .sn-badge-pending       { background: #ECE8F8; color: #4F43A6; }
+body.sn-theme-admin .sn-badge-pending::before { content: '◐'; }
+body.sn-theme-admin .sn-badge-suspended     { background: #F9E3DF; color: #A3241C; }
+body.sn-theme-admin .sn-badge-suspended::before { content: '■'; }
+body.sn-theme-admin .sn-badge-completed     { background: #E9E7E1; color: #55534E; }
+body.sn-theme-admin .sn-badge-completed::before { content: '✓'; }
+body.sn-theme-admin .sn-badge-cancelled     { background: transparent; color: #55534E; box-shadow: inset 0 0 0 1.5px var(--admin-field); }
+body.sn-theme-admin .sn-badge-cancelled::before { content: '✕'; }
+body.sn-theme-admin .sn-badge-idle          { background: #E9E7E1; color: #55534E; }
+body.sn-theme-admin .sn-badge-idle::before { content: '○'; }
+body.sn-theme-admin .sn-badge-anchored      { background: #E9E7E1; color: #55534E; }
+body.sn-theme-admin .sn-badge-anchored::before { content: '◇'; }
+body.sn-theme-admin .sn-badge-sts_operation { background: var(--admin-accent-soft); color: var(--admin-accent-ink); text-transform: none; }
+body.sn-theme-admin .sn-badge-sts_operation::before { content: '⇄'; }
+body.sn-theme-admin .sn-badge-maintenance   { background: var(--admin-accent-soft); color: var(--admin-accent-ink); }
+body.sn-theme-admin .sn-badge-maintenance::before { content: '!'; }
+body.sn-theme-admin .sn-status-dot { border: 0; }
+body.sn-theme-admin .sn-status-active, body.sn-theme-admin .sn-status-underway { --status-c: #3F9A45; }
+body.sn-theme-admin .sn-status-pending       { --status-c: #6C5FD0; }
+body.sn-theme-admin .sn-status-completed     { --status-c: #8F8C84; }
+body.sn-theme-admin .sn-status-suspended,
+body.sn-theme-admin .sn-status-cancelled     { --status-c: #B3261E; }
+body.sn-theme-admin .sn-status-idle,
+body.sn-theme-admin .sn-status-anchored      { --status-c: #ABA9A2; }
+body.sn-theme-admin .sn-status-sts_operation,
+body.sn-theme-admin .sn-status-maintenance   { --status-c: #E8B92E; }
+body.sn-theme-admin .sn-route-kind,
+body.sn-theme-admin .sn-rdv-phase-badge { border: 0; border-radius: 999px; }
+
+/* CII ratings as soft pills (C16) */
+body.sn-theme-admin .sn-cii { height: 28px; min-width: 36px; padding: 0 10px; border-radius: 999px; font-weight: 700; font-size: 0.8rem; border: 0; }
+body.sn-theme-admin .sn-cii-A, body.sn-theme-admin .sn-cii-B { background: #E3F1DF; color: #2B6B2F; }
+body.sn-theme-admin .sn-cii-C { background: var(--admin-accent-soft); color: var(--admin-accent-ink); }
+body.sn-theme-admin .sn-cii-D, body.sn-theme-admin .sn-cii-E { background: #F9E3DF; color: #A3241C; }
+body.sn-theme-admin .sn-cii-na { background: #E9E7E1; color: #55534E; font-weight: 600; }
+body.sn-theme-admin .sn-meter i { background: var(--admin-charcoal); }
+
+/* ── C14 Hold card: reason, both acknowledgements and Resume in one place (Proximity, Von Restorff) ── */
+body.sn-theme-admin .sn-hold-banner {
+  margin: 16px 24px; padding: 20px 24px; border: 0; border-radius: 20px;
+  background: var(--admin-charcoal); color: var(--admin-on-charcoal);
+}
+body.sn-theme-admin .sn-hold-banner > svg { color: var(--admin-accent); }
+body.sn-theme-admin .sn-hold-text strong { font-weight: 600; }
+body.sn-theme-admin .sn-hold-text > span { color: var(--admin-on-charcoal-muted); }
+body.sn-theme-admin .sn-hold-text .sn-hold-reason {
+  display: block; margin: 6px 0 2px; padding: 12px 14px; border-radius: 14px;
+  background: var(--admin-charcoal-2); color: var(--admin-on-charcoal); font-weight: 500; line-height: 1.5;
+}
+body.sn-theme-admin .sn-ack-list li { color: var(--admin-on-charcoal); }
+body.sn-theme-admin .sn-ack-list li.is-ack em, body.sn-theme-admin .sn-ack-list li.is-ack .sn-icon { color: var(--admin-accent); }
+body.sn-theme-admin .sn-ack-list li.is-wait em { color: var(--admin-on-charcoal-muted); text-decoration: none; }
+body.sn-theme-admin .sn-btn-hold { background: var(--admin-accent); color: var(--admin-text); }
+body.sn-theme-admin .sn-btn-hold:hover { background: var(--admin-accent-strong); }
+body.sn-theme-admin .sn-admin-ctl { background: var(--admin-raised); border-color: var(--admin-line); }
+body.sn-theme-admin .sn-preset { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--admin-field); background: transparent; color: var(--admin-text); }
+body.sn-theme-admin .sn-preset:hover, body.sn-theme-admin .sn-preset:focus-visible { background: var(--admin-accent-soft); border-color: var(--admin-text); }
+
+/* ── Shared building blocks for the redesigned pages ── */
+.sa-page { display: flex; flex-direction: column; gap: 24px; }
+.sa-page > .sn-page-header { margin-bottom: 0; }
+.sa-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.sa-flex-1 { flex: 1 1 300px; min-width: 0; }
+.sa-flex-2 { flex: 2.2 1 520px; min-width: 0; }
+.sa-stack { display: flex; flex-direction: column; gap: 20px; }
+.sa-card { background: var(--admin-surface); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sa-card-dark { background: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.sa-card-head h2 { margin: 0; font-size: 1.2rem; font-weight: 500; color: inherit; }
+.sa-card-sub { display: block; margin-top: 2px; font-size: 0.82rem; color: var(--admin-muted); }
+.sa-head-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sa-head-tools .sa-search { flex: 0 1 260px; }
+.sa-open {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--admin-line); color: var(--admin-text); text-decoration: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.sa-open:hover { background: var(--admin-charcoal); border-color: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-card-dark .sa-open { border-color: #4A4A4F; color: var(--admin-on-charcoal); }
+.sa-card-dark .sa-open:hover { background: var(--admin-accent); border-color: var(--admin-accent); color: var(--admin-text); }
+.sa-search {
+  height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 8px;
+  background: var(--admin-raised); border: 1.5px solid var(--admin-field); color: var(--admin-muted); min-width: min(240px, 100%);
+}
+.sa-search:focus-within { border-color: var(--admin-text); box-shadow: 0 0 0 3px rgba(246, 203, 69, 0.55); }
+.sa-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: 400 0.92rem var(--font-sans); color: var(--admin-text); }
+.sa-search input::placeholder { color: var(--admin-faint); }
+.sa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sa-chip {
+  height: 40px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1.5px solid var(--admin-field); background: transparent; color: var(--admin-text);
+  font: 500 0.9rem var(--font-sans); text-decoration: none; cursor: pointer; transition: background 0.18s, color 0.18s;
+}
+.sa-chip span { color: var(--admin-muted); font-variant-numeric: tabular-nums; }
+.sa-chip:hover { background: var(--admin-raised); }
+.sa-chip[aria-pressed="true"] { background: var(--admin-charcoal); border-color: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-chip[aria-pressed="true"] span { color: var(--admin-on-charcoal-muted); }
+.sa-chip:focus-visible, .sa-open:focus-visible, .sa-round:focus-visible, .sa-seg:focus-visible { outline: 3px solid var(--admin-text); outline-offset: 2px; }
+.sa-chip-dashed { border-style: dashed; }
+.sa-table-wrap { overflow-x: auto; }
+.sa-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 0.92rem; }
+.sa-table th { padding: 8px 12px; text-align: left; font-size: 0.8rem; font-weight: 500; color: var(--admin-muted); }
+.sa-table td { padding: 13px 12px; border-top: 1px solid var(--admin-line); vertical-align: middle; }
+.sa-table a { color: inherit; text-decoration: none; }
+.sa-table a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sa-rowlink { cursor: pointer; }
+.sa-rowlink:hover td { background: var(--admin-raised); }
+/* C13: an operation on hold is the one row that stands out */
+.sa-rowlink.is-hold td, .sa-rowlink.is-hold:hover td { background: var(--admin-charcoal); color: var(--admin-on-charcoal); border-top-color: transparent; }
+.sa-rowlink.is-hold td:first-child { border-radius: 14px 0 0 14px; }
+.sa-rowlink.is-hold td:last-child { border-radius: 0 14px 14px 0; }
+.sa-rowlink.is-hold .sa-muted { color: var(--admin-on-charcoal-muted); }
+.sa-rowlink.is-hold + tr td { border-top-color: transparent; }
+.sa-num { font-variant-numeric: tabular-nums; }
+.sa-right, .sa-table .sa-right { text-align: right; }
+.sa-muted { color: var(--admin-muted); }
+.sa-more { align-self: flex-start; padding: 10px 0; border: 0; background: none; cursor: pointer; font: 600 0.9rem var(--font-sans); color: var(--admin-accent-ink); text-decoration: none; }
+.sa-more:hover { color: var(--admin-text); }
+.sa-note { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--admin-muted); }
+.sa-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; color: var(--admin-muted); }
+.sa-empty a { color: var(--admin-accent-ink); font-weight: 600; }
+
+/* ── C7 Greeting and headline numbers ── */
+.sa-hello { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.sa-date { font-size: 0.9rem; color: var(--admin-muted); }
+.sa-greeting { margin: 6px 0 0; font-size: clamp(2rem, 3.2vw, 2.75rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+.sa-kpis { margin: 0; display: flex; flex-wrap: wrap; gap: 16px 36px; }
+.sa-kpis-wide { padding: 0 4px; }
+.sa-kpi { display: flex; flex-direction: column-reverse; gap: 6px; }
+.sa-kpi dd { margin: 0; font-size: clamp(2.4rem, 4vw, 3.5rem); font-weight: 300; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.sa-kpi dd small { margin-left: 4px; font-size: 0.4em; letter-spacing: 0; }
+.sa-kpi dt { font-size: 0.85rem; color: var(--admin-muted); }
+.sa-kpi dt small { display: block; margin-top: 2px; font-size: 0.75rem; color: var(--admin-faint); }
+
+/* ── C8 Fleet status bar ── */
+.sa-fleetbar { display: flex; flex-direction: column; gap: 8px; }
+.sa-fleetbar-labels, .sa-fleetbar-track { display: flex; gap: 8px; }
+/* Labels carry the same side padding as the segments, so each sits over its own segment */
+.sa-fleetbar-labels span { flex: 1 1 0; min-width: 56px; padding: 0 14px; font-size: 0.82rem; color: var(--admin-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa-seg {
+  flex: 1 1 0; min-width: 56px; height: 44px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center;
+  font-size: 0.88rem; font-weight: 500; color: var(--admin-text); text-decoration: none; white-space: nowrap; overflow: hidden;
+  transition: transform 0.2s var(--sn-ease, ease);
+}
+.sa-seg:hover { transform: translateY(-2px); }
+.sa-seg-sts { background: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-seg-way { background: var(--admin-accent); }
+.sa-seg-act { background: var(--admin-accent-soft); color: var(--admin-accent-ink); box-shadow: inset 0 0 0 1.5px var(--admin-accent-strong); }
+.sa-seg-anchor { background: var(--admin-surface); box-shadow: inset 0 0 0 1.5px var(--admin-field); }
+.sa-seg-idle { background: repeating-linear-gradient(135deg, #DCD8CE 0 2px, var(--admin-surface) 2px 10px); }
+.sa-seg-maint { background: var(--admin-accent-soft); color: var(--admin-accent-ink); }
+
+/* ── Live operations ── */
+.sa-live-list { display: flex; flex-direction: column; gap: 10px; }
+.sa-live {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px;
+  background: var(--admin-raised); color: var(--admin-text); text-decoration: none; transition: transform 0.18s, box-shadow 0.18s;
+}
+.sa-live:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.sa-live.is-first { background: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-live-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--admin-muted); }
+.sa-live.is-first .sa-live-meta { color: var(--admin-on-charcoal-muted); }
+.sa-live strong { font-size: 0.95rem; font-weight: 500; }
+.sa-steps { display: flex; gap: 6px; }
+.sa-steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--admin-line); }
+.sa-steps i.is-done { background: var(--admin-charcoal); }
+.sa-steps i.is-now { background: var(--admin-accent); }
+.sa-live.is-first .sa-steps i { background: #4A4A4F; }
+.sa-live.is-first .sa-steps i.is-done { background: var(--admin-on-charcoal); }
+.sa-live.is-first .sa-steps i.is-now { background: var(--admin-accent); }
+
+/* ── C9 Needs attention, C17 highest emitter: the one dark card a page ── */
+.sa-attn-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 0.95rem; color: var(--admin-on-charcoal-muted); }
+.sa-attn-big span { font-size: 3.2rem; font-weight: 300; line-height: 1; color: var(--admin-accent); font-variant-numeric: tabular-nums; }
+.sa-attn-item {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px;
+  background: var(--admin-charcoal-2); color: var(--admin-on-charcoal); text-decoration: none; transition: background 0.18s;
+}
+.sa-attn-item:hover { background: #3E3E45; }
+.sa-attn-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--admin-on-charcoal-muted); }
+.sa-attn-item strong { font-size: 0.95rem; font-weight: 500; }
+.sa-attn-sub { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--admin-on-charcoal-muted); overflow-wrap: anywhere; }
+.sa-attn-list { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.sa-attn-list div { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid #3C3C42; }
+.sa-attn-list dt { color: var(--admin-on-charcoal-muted); }
+.sa-attn-list dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sa-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--admin-on-charcoal-muted); }
+.sa-top-name { margin: 0; font-size: 1.35rem; font-weight: 500; }
+.sa-block { width: 100%; }
+
+/* ── Fleet composition: the donut's styles live in charts.css (.sn-donut) ── */
+
+/* ── C15 Reporting period ── */
+.sa-period { gap: 12px; padding: 14px 16px; }
+.sa-period-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.sa-period-span { font-size: 0.9rem; color: var(--admin-muted); }
+.sa-period-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.sa-period-fields .sn-form-group { flex: 0 1 200px; }
+
+/* ── C16 Per-ship rows ── */
+.sa-rep th.sa-rep-bar { width: 36%; }
+td.sa-rep-bar { white-space: nowrap; }
+.sa-bar { display: inline-block; vertical-align: middle; width: calc(100% - 80px); height: 10px; margin-right: 10px; border-radius: 5px; background: var(--admin-line); overflow: hidden; }
+.sa-bar i { display: block; height: 100%; border-radius: 5px; background: var(--admin-charcoal); }
+.sa-bar i.is-top { background: var(--admin-accent); }
+td.sa-rep-bar .sa-num { display: inline-block; width: 68px; text-align: right; vertical-align: middle; }
+.sa-ship { display: block; font-weight: 500; }
+.sa-sub { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--admin-muted); }
+.sa-rep-actions { display: inline-flex; align-items: center; gap: 6px; }
+.sa-round {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--admin-field); color: var(--admin-text); text-decoration: none; transition: background 0.18s, color 0.18s;
+}
+.sa-round:hover { background: var(--admin-charcoal); border-color: var(--admin-charcoal); color: var(--admin-on-charcoal); }
+.sa-cii-bar { display: flex; gap: 6px; height: 38px; }
+.sa-cii-bar span { flex: 1 1 0; min-width: 52px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.sa-cii-na { background: repeating-linear-gradient(135deg, #DCD8CE 0 2px, var(--admin-surface) 2px 10px); color: #55534E; }
+
+/* ── Quick links (kept) ── */
+body.sn-theme-admin .sn-quick-icon { background: var(--admin-accent-soft); color: var(--admin-accent-ink); }
+body.sn-theme-admin .sn-quick-link:hover .sn-quick-icon { background: var(--admin-charcoal); color: var(--admin-accent); }
+
+/* ── Narrow screens ── */
+@media (max-width: 760px) {
+  /* Brand and account on the first row, the page links as one full-width pill below */
+  body.sn-theme-admin .sn-nav { height: auto; padding: 10px 16px; flex-wrap: wrap; row-gap: 10px; }
+  body.sn-theme-admin .sn-nav-actions { margin-left: auto; }
+  body.sn-theme-admin .sn-nav-links { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  body.sn-theme-admin .sn-nav-link { flex: 1; justify-content: center; padding: 0 8px; }
+  /* Fleet bar: each segment names itself instead of a label row that would truncate */
+  .sa-fleetbar-labels { display: none; }
+  .sa-fleetbar-track { flex-wrap: wrap; }
+  .sa-seg { flex: 1 1 auto !important; min-width: max-content; }
+  .sa-seg::before { content: attr(data-label) '\00a0·\00a0'; font-weight: 400; }
+  body.sn-theme-admin .sn-page { padding: 24px 16px 40px; }
+  body.sn-theme-admin .sn-page-title { font-size: 2rem; }
+  .sa-kpis { gap: 12px 24px; }
+}

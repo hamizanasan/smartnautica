@@ -1,0 +1,544 @@
+/* SmartNautica — About Us page (/about), its enquiry form and footer, and the admin enquiry inbox (/enquiries).
+   Loaded on those two pages only (see aboutController). The navigation bar is not touched here.
+
+   Layout after a marine-services landing page: small pill labels over two-tone headlines, a photo mosaic,
+   tinted feature panels beside their images, figure tiles with one in the deep brand colour, and deep-colour
+   blocks for the enquiry and the footer. The page keeps the same frame as every other page (the theme's
+   .sn-page width and padding, so content lines up with the rest of the app). Every colour comes from the
+   theme tokens (--sn-*), so the page follows the captain, crew and admin themes and the signed-out default. */
+
+/* The page's own background in each theme, for anything that has to melt into it (the ship loader, the map) */
+body.sn-body { --ab-page-bg: var(--fx-page, var(--ocean-900, #071722)); --ab-page-ink: var(--fx-muted, #b2d5e2); }
+body.sn-theme-admin { --ab-page-bg: var(--admin-bg); --ab-page-ink: var(--admin-muted); }
+
+body.sn-body .ab-page {
+  --ab-accent: var(--sn-accent-ink);                 /* the coloured words in headings */
+  --ab-deep: var(--sn-hero-a);                       /* deep brand colour: enquiry, footer, lead tile */
+  --ab-on-deep: var(--sn-hero-ink);
+  --ab-tint: var(--sn-accent-soft);                  /* feature panels */
+  --ab-dot: var(--sn-accent-ink);                    /* the dot-matrix artwork */
+  --ab-radius: 18px;
+  --ab-tile: 12px;
+  display: flex; flex-direction: column; gap: 56px;
+}
+body.sn-fleet .ab-page { padding-bottom: 112px; }   /* clear the quick-action button */
+/* Signed out, no theme stylesheet sets the frame: use the same one as the signed-in pages */
+body.sn-body:not(.sn-fleet):not(.sn-theme-admin) .ab-page { max-width: 1480px; margin-inline: auto; padding: 32px 40px 56px; }
+
+/* ── Shared pieces ── */
+.ab-chip {
+  display: inline-block; align-self: flex-start; width: fit-content; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--sn-line); background: var(--sn-surface);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: var(--sn-muted);
+}
+body.sn-body .ab-h {
+  margin: 14px 0 0; font-family: var(--font-display); font-weight: 400; letter-spacing: -0.02em;
+  line-height: 1.12; color: var(--sn-ink); text-wrap: balance;
+}
+body.sn-body .ab-h em { font-style: normal; color: var(--ab-accent); }
+body.sn-body .ab-h1 { font-size: clamp(2rem, 3.6vw, 3.25rem); max-width: 20ch; }
+body.sn-body .ab-h2 { font-size: clamp(1.6rem, 2.6vw, 2.3rem); max-width: 24ch; }
+.ab-section { display: flex; flex-direction: column; gap: 24px; min-width: 0; scroll-margin-top: 96px; }
+.ab-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 48px; flex-wrap: wrap; }
+.ab-section-lede, .ab-hero-lede { margin: 0; max-width: 46ch; font-size: 0.95rem; line-height: 1.6; color: var(--sn-muted); }
+
+/* ── Hero ── */
+.ab-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 48px; flex-wrap: wrap; }
+.ab-hero-lede { max-width: 38ch; padding-bottom: 6px; }
+body.sn-body .ab-page > .ab-mosaic { margin-top: -28px; }     /* the mosaic belongs to the hero */
+.ab-mosaic {
+  display: grid; grid-template-columns: 2.2fr 1fr 0.75fr; gap: 10px;
+  height: clamp(240px, 30vw, 400px);
+}
+.ab-tile { position: relative; margin: 0; min-width: 0; overflow: hidden; border-radius: 14px; background: var(--sn-sunken); }
+.ab-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ab-tile-1 img { object-position: 50% 62%; }     /* the bridge: horizon above the lit consoles */
+.ab-tile-2 img { object-position: 64% 62%; }     /* the hand on the helm */
+.ab-tile-3 img { object-position: 46% 58%; }     /* the boats under the sunset */
+
+/* ── Why SmartNautica ── */
+.ab-values { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.ab-value {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 24px 26px;
+  border-radius: var(--ab-radius); background: var(--sn-surface); border: 1px solid var(--sn-line);
+}
+body.sn-body .ab-value h3 { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--ab-accent); }
+.ab-value p { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--sn-muted); }
+
+/* Dot-matrix artwork (src/services/dotArt.js), after the halftone illustrations of the reference: each card
+   carries its subject as a field of dots that swell toward the middle. Pointing at a card runs a short swell
+   across the dots, left to right (each column waits var(--c) steps). */
+.ab-art { color: var(--ab-dot); transition: transform 0.5s var(--sn-ease, ease); }
+.ab-dots { display: block; fill: currentColor; overflow: visible; }
+.ab-dots circle { transform-box: fill-box; transform-origin: center; }
+.ab-value:hover .ab-dots circle, .ab-feature:hover .ab-dots circle,
+.ab-value:focus-within .ab-dots circle, .ab-feature:focus-within .ab-dots circle {
+  animation: ab-dot-swell 0.9s ease-in-out both; animation-delay: calc(var(--c) * 22ms);
+}
+@keyframes ab-dot-swell { 0%, 100% { transform: none; } 45% { transform: scale(1.4); } }
+.ab-value:hover .ab-art, .ab-feature:hover .ab-art { transform: translateY(-4px); }
+/* Value cards: the piece centred in the top of the card, the words under it */
+.ab-value-art { display: flex; align-items: center; justify-content: center; height: clamp(140px, 12vw, 176px); margin: 6px 0 16px; }
+.ab-value-art .ab-dots { height: 100%; width: auto; max-width: 100%; }
+
+/* ── Features ── */
+.ab-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ab-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; scroll-margin-top: 96px; }
+.ab-feature-panel {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  min-height: 220px; padding: 26px; border-radius: var(--ab-radius); background: var(--ab-tint);
+}
+/* Feature cards: the piece in the top left, clear of the arrow; the words keep the bottom of the panel */
+.ab-feature-art { width: min(64%, 340px); }
+.ab-feature-art .ab-dots { width: 100%; height: auto; }
+.ab-feature-text { display: flex; flex-direction: column; gap: 8px; }
+.ab-feature-go {
+  position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--ab-accent); border: 1px solid currentColor;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.ab-feature-go:hover { background: var(--ab-deep); color: var(--ab-on-deep); border-color: var(--ab-deep); transform: translate(2px, -2px); }
+body.sn-body .ab-feature h3 { margin: 0; font-size: 1.2rem; font-weight: 500; color: var(--ab-accent); }
+.ab-feature-panel p { margin: 0; max-width: 46ch; font-size: 0.9rem; line-height: 1.6; color: var(--sn-muted); }
+/* 2:1 image (1280 × 640); the text panel beside it takes the same height */
+.ab-feature-media {
+  display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 2 / 1;
+  object-fit: cover; border-radius: var(--ab-radius);
+}
+/* Image slot placeholder: a chart grid until an image is added */
+.ab-media-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  color: var(--ab-accent); border: 1px solid var(--sn-line);
+  background:
+    linear-gradient(var(--sn-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--sn-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--sn-sunken);
+}
+.ab-media-mark {
+  width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sn-surface); border: 1px dashed var(--ab-accent); box-shadow: 0 0 0 6px var(--ab-tint);
+}
+.ab-media-note {
+  padding: 3px 10px; border-radius: 999px; background: var(--sn-surface);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sn-muted);
+}
+
+/* ── In numbers ── */
+.ab-stats { margin: 0; display: grid; grid-template-columns: 1fr 1.25fr 1fr 1fr; gap: 10px; }
+.ab-stat, .ab-stat-split > div {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-width: 0;
+  padding: 20px 22px; border-radius: var(--ab-radius); background: var(--sn-surface); border: 1px solid var(--sn-line);
+}
+.ab-stat-split { display: flex; flex-direction: column; gap: 10px; padding: 0; background: none; border: 0; }
+.ab-stat-split > div { flex: 1; }
+.ab-stats dd {
+  margin: 0; text-align: right; font-family: var(--font-display); font-size: clamp(1.5rem, 2.2vw, 2rem); font-weight: 400;
+  letter-spacing: -0.02em; color: var(--ab-accent); font-variant-numeric: tabular-nums;
+}
+.ab-stats dd small { font-size: 0.55em; color: var(--sn-muted); }
+.ab-stats dt { font-size: 0.82rem; color: var(--sn-muted); }
+.ab-stats .ab-stat-strong { background: var(--ab-deep); border-color: var(--ab-deep); }
+.ab-stats .ab-stat-strong dd, .ab-stats .ab-stat-strong dt { color: var(--ab-on-deep); }
+.ab-stats .ab-stat-strong dt { opacity: 0.85; }
+
+/* ── Coverage: the corridor map, the zones in its numbering, and the sailing time to the chosen one ──
+   After a quiet travel map: muted land on a pale sea, no strong outlines, navy numbered markers with small
+   labels, thin route lines with a vehicle on them, and a travel-time panel of "from → to" columns.
+   The dark set is the default (signed out, captain); crew and admin get the pale set below. */
+.ab-coverage {
+  --map-my: #1D3B53; --map-my-edge: #2A4E6B;
+  --map-other: #152D41; --map-other-edge: #1D3B53;
+  --map-ink: #E3ECF3; --map-muted: #8FADC2; --map-region: #D3E2EE; --map-sea-ink: #6B93B0;
+  --map-route: #6F8DA6;
+  --map-mark: #E9F1F6; --map-mark-ink: #0B1D2C; --map-mark-ring: #0A1C2A;
+  --map-link: #E9F1F6;
+  --map-port: #E9F1F6; --map-landmark: #E3BF78;
+  --map-box: #F4F8FB; --map-box-ink: #0B1D2C;
+}
+body.sn-theme-admin .ab-coverage, body.sn-theme-crew .ab-coverage {
+  --map-my: #C4D2E0; --map-my-edge: #F2F6FA;
+  --map-other: #D2DCE6; --map-other-edge: #ECF1F5;
+  --map-ink: #13204A; --map-muted: #5C6B80; --map-region: #13204A; --map-sea-ink: #6C819A;
+  --map-route: #8D9CB0;
+  --map-mark: #13204A; --map-mark-ink: #FFFFFF; --map-mark-ring: #FFFFFF;
+  --map-link: #13204A;
+  --map-port: #13204A; --map-landmark: #8C6A2C;
+  --map-box: #FFFFFF; --map-box-ink: #13204A;
+}
+/* Admin: warm greys under the admin beige, charcoal markers like the admin navigation */
+body.sn-theme-admin .ab-coverage {
+  --map-my: #D3CEC2; --map-my-edge: #F4F2ED;
+  --map-other: #DEDAD1; --map-other-edge: #F1EFEA;
+  --map-ink: #1D1D1F; --map-muted: #6B6A64; --map-region: #1D1D1F; --map-sea-ink: #8A877E;
+  --map-route: #A6A296;
+  --map-mark: #252528; --map-link: #252528; --map-port: #252528; --map-landmark: #9A7414;
+  --map-box-ink: #1D1D1F;
+}
+/* The sea is the page: label halos and hollow port marks take the page colour too */
+.ab-coverage { --map-halo: var(--ab-page-bg); }
+
+/* A little narrower than the page, centred, so the map, the zones and the sailing time fit one screen.
+   No frame: the land fades out at every edge (masks in the SVG) and the page shows through as the sea. */
+.ab-map { display: flex; flex-direction: column; gap: 8px; width: min(100%, 1040px); margin: 0 auto; min-width: 0; }
+.ab-map-frame { position: relative; overflow: hidden; }
+/* The drawing and its label box scale together, so the box stays on its marker. Pointing at the map lifts
+   it a little toward you; no more than 2 %. */
+.ab-map-canvas { position: relative; transform-origin: 50% 50%; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.ab-map-frame:hover .ab-map-canvas { transform: scale(1.02); }
+.ab-map-svg { display: block; width: 100%; height: auto; }
+
+.ab-map-my { fill: var(--map-my); stroke: var(--map-my-edge); stroke-width: 0.9; stroke-linejoin: round; }
+.ab-map-other { fill: var(--map-other); stroke: var(--map-other-edge); stroke-width: 0.7; stroke-linejoin: round; }
+.ab-map-route { fill: none; stroke: var(--map-route); stroke-width: 1.2; stroke-dasharray: 5 5; stroke-linecap: round; }
+
+/* Labels wear a halo in the sea colour, so they read over land, water and lines alike */
+.ab-map-svg text { font-family: var(--font-sans); paint-order: stroke; stroke: var(--map-halo); stroke-width: 3.5px; stroke-linejoin: round; }
+.ab-map-region { font-family: var(--font-display); font-size: 17px; font-weight: 500; letter-spacing: 0.01em; fill: var(--map-region); stroke: none; opacity: 0.85; }
+.ab-map-country { font-size: 9px; font-weight: 600; letter-spacing: 0.2em; fill: var(--map-muted); stroke: none; }
+.ab-map-sea { font-size: 12px; font-style: italic; letter-spacing: 0.04em; fill: var(--map-sea-ink); stroke: none; }
+.ab-place-label { font-size: 10.5px; font-weight: 500; fill: var(--map-ink); }
+.ab-place-landmark .ab-place-label { font-weight: 600; }
+.ab-place-port .ab-place-mark { fill: var(--ab-page-bg); stroke: var(--map-port); stroke-width: 1.4; transition: r 0.3s; }
+.ab-place-landmark .ab-place-mark { fill: var(--map-landmark); stroke: var(--map-halo); stroke-width: 1.2; stroke-linejoin: round; }
+/* The ports the chosen zone's routes start from */
+.ab-place.is-origin .ab-place-mark { fill: var(--map-port); r: 4.6px; }
+.ab-place.is-origin .ab-place-label { font-weight: 800; }
+
+/* Sea routes from the nearest ports: drawn in from the port, one after another, then a ship on each */
+.ab-link-set { visibility: hidden; }
+.ab-link-set.is-shown { visibility: visible; }
+.ab-link { fill: none; stroke: var(--map-link); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ab-link-set.is-shown .ab-link { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--k) * 0.14s); }
+.ab-link-ship { opacity: 0; color: var(--map-link); }
+.ab-link-ship circle { fill: var(--map-box); stroke: var(--map-link); stroke-width: 1.2; }
+.ab-link-ship use { fill: var(--map-box-ink); }
+.ab-link-set.is-shown .ab-link-ship { opacity: 1; transition: opacity 0.35s ease calc(0.5s + var(--k) * 0.14s); }
+
+/* STS zones: navy (light) or mist (dark) numbered markers */
+.ab-zone { cursor: pointer; outline: none; }
+.ab-zone-leader { stroke: var(--map-mark); stroke-width: 1; opacity: 0.7; }
+.ab-zone-pin { fill: var(--map-mark); stroke: var(--map-mark-ring); stroke-width: 1.5; }
+.ab-zone-badge { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.ab-zone-badge circle { fill: var(--map-mark); stroke: var(--map-mark-ring); stroke-width: 2; }
+.ab-map-svg .ab-zone-badge text { font-family: var(--font-display); font-size: 10.5px; font-weight: 700; fill: var(--map-mark-ink); stroke: none; }
+.ab-zone:hover .ab-zone-badge, .ab-zone.is-active .ab-zone-badge { transform: scale(1.2); }
+.ab-zone:focus-visible .ab-zone-badge circle:last-of-type { stroke: var(--sn-accent); stroke-width: 3; }
+/* The zone in view keeps a slow beat: a soft ring spreads from its marker and fades */
+.ab-zone-beat { fill: none !important; stroke: var(--map-mark) !important; stroke-width: 1.5 !important; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ab-zone.is-active .ab-zone-beat { animation: ab-zone-beat 2.4s ease-out infinite; }
+@keyframes ab-zone-beat { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+
+/* The label box: a small white card on the marker, like the route labels of a travel map */
+.ab-map-tip {
+  position: absolute; z-index: 2; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; gap: 1px; width: max-content; max-width: 240px; padding: 6px 12px 7px;
+  border-radius: 3px; font-size: 0.76rem; line-height: 1.35; text-align: center; pointer-events: none;
+  background: var(--map-box); color: var(--map-box-ink); border: 1px solid color-mix(in srgb, var(--map-box-ink) 18%, transparent);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.5);
+}
+.ab-map-tip.is-below { transform: translate(-50%, 0); }
+.ab-map-tip strong { font-weight: 700; }
+.ab-map-tip span { font-size: 0.7rem; opacity: 0.75; }
+
+.ab-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 0.8rem; color: var(--sn-muted); }
+.ab-map-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.ab-map-legend small { margin-left: auto; font-size: 0.72rem; }
+.ab-map-legend .ab-map-hint { display: none; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--sn-accent-ink); }
+.ab-key { display: inline-block; flex: none; }
+.ab-key-zone { width: 12px; height: 12px; border-radius: 50%; background: var(--map-mark); }
+.ab-key-port { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--map-port); box-sizing: border-box; }
+.ab-key-landmark { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--map-landmark); }
+.ab-key-route { width: 22px; border-top: 1.5px dashed var(--map-route); }
+.ab-key-link { width: 22px; border-top: 2px solid var(--map-link); }
+
+/* Under the map: the zones as a pick list beside the sailing-time panel */
+.ab-cov { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px 24px; align-items: start; }
+.ab-zones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.ab-zone-btn {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; min-width: 0; padding: 7px 10px; text-align: left;
+  font: inherit; color: inherit; cursor: pointer; background: transparent;
+  border: 0; border-left: 2px solid color-mix(in srgb, var(--map-mark) 35%, transparent); border-radius: 0 var(--ab-tile) var(--ab-tile) 0;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.ab-zone-btn:hover, .ab-zone-btn.is-active { background: var(--sn-surface); }
+.ab-zone-btn[aria-pressed="true"] { border-left-color: var(--map-mark); background: var(--sn-surface); }
+.ab-zone-btn:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.ab-zone-n {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 0.72rem; font-weight: 700;
+  background: var(--map-mark); color: var(--map-mark-ink);
+}
+.ab-zone-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ab-zone-text strong { font-size: 0.85rem; color: var(--sn-ink); }
+.ab-zone-text span { font-size: 0.74rem; color: var(--sn-muted); }
+
+/* Sailing time: three "port → zone" columns joined by a thin rule, the time and distance beside it */
+.ab-sail-card {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 14px;
+  border-radius: var(--ab-radius); background: var(--sn-surface); border: 1px solid var(--sn-line);
+  animation: ab-sail-in 0.4s var(--sn-ease, ease-out);
+}
+@keyframes ab-sail-in { from { opacity: 0; transform: translateY(6px); } }
+.ab-sail-head { display: flex; flex-direction: column; gap: 6px; }
+.ab-sail-eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sn-muted); }
+body.sn-body .ab-sail-head h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; color: var(--sn-ink); }
+.ab-sail-legs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.ab-sail-leg { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+.ab-sail-end { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.84rem; font-weight: 600; color: var(--sn-ink); }
+.ab-sail-port { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--map-mark); background: var(--sn-surface); box-sizing: border-box; }
+.ab-sail-run {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 46px; margin: 3px 0 3px 10px; padding: 5px 0 5px 18px;
+  border-left: 1.5px solid var(--map-mark);
+}
+.ab-sail-run strong { font-size: 0.84rem; font-weight: 600; color: var(--sn-ink); }
+.ab-sail-run em { font-family: var(--font-display); font-size: 0.82rem; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.ab-sail-none { margin: 0; font-size: 0.88rem; color: var(--sn-muted); }
+.ab-sail-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding-top: 14px; border-top: 1px solid var(--sn-line); }
+.ab-sail-foot small { flex: 1 1 260px; font-size: 0.76rem; line-height: 1.5; color: var(--sn-muted); }
+.ab-sail-go {
+  padding: 9px 18px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-decoration: none; color: var(--sn-ink);
+  border: 1px solid color-mix(in srgb, var(--sn-ink) 35%, transparent); border-radius: 2px; transition: background-color 0.2s, color 0.2s;
+}
+.ab-sail-go:hover { background: var(--map-mark); color: var(--map-mark-ink); border-color: var(--map-mark); }
+
+/* ── Enquiry: the deep brand block ── */
+.ab-enquiry {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 56px;
+  padding: 44px 48px; border-radius: 22px; color: var(--ab-on-deep); background: var(--ab-deep);
+  scroll-margin-top: 88px;
+}
+.ab-enquiry::before {   /* the aerial river photo, faint under the brand colour */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--ab-enq-photo, none) 50% 55% / cover no-repeat; opacity: 0.2; mix-blend-mode: luminosity;
+}
+body.sn-body .ab-enquiry .ab-h { margin: 0; color: var(--ab-on-deep); }
+body.sn-body .ab-enquiry .ab-h em { color: var(--ab-on-deep); opacity: 0.75; }
+.ab-enquiry-intro p { margin: 14px 0 0; max-width: 38ch; font-size: 0.92rem; line-height: 1.6; opacity: 0.85; }
+.ab-enquiry-body { min-width: 0; }
+.ab-form { display: flex; flex-direction: column; gap: 16px; }
+.ab-field { display: flex; flex-direction: column; gap: 6px; }
+.ab-field label { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.ab-field input, .ab-field textarea {
+  width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 10px;
+  font: inherit; font-size: 0.95rem; color: var(--ab-on-deep);
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.28);
+  transition: border-color 0.2s, background 0.2s;
+}
+.ab-field textarea { resize: vertical; min-height: 110px; }
+.ab-field input::placeholder, .ab-field textarea::placeholder { color: var(--ab-on-deep); opacity: 0.6; }
+.ab-field input:focus, .ab-field textarea:focus { outline: 2px solid var(--ab-on-deep); outline-offset: 1px; background: rgba(255, 255, 255, 0.16); }
+.ab-field .is-invalid { border-color: #fca5a5; box-shadow: 0 0 0 3px rgba(252, 165, 165, 0.25); }
+.ab-field-row { display: flex; justify-content: space-between; gap: 16px; }
+.ab-error { font-size: 0.82rem; font-weight: 600; color: #fecaca; }
+.ab-error:empty { display: none; }
+.ab-count { margin-left: auto; font-size: 0.78rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.ab-submit {
+  align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 24px; border: 0; border-radius: 30px; cursor: pointer;
+  font: inherit; font-weight: 600; background: var(--ab-on-deep); color: var(--ab-deep);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.ab-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6); }
+.ab-submit:focus-visible { outline: 2px solid var(--ab-on-deep); outline-offset: 3px; }
+.ab-sent {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3); font-weight: 600;
+}
+.ab-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ── Footer: the deep brand block again, closing the page ── */
+.ab-footer {
+  display: flex; flex-direction: column; gap: 36px; margin-top: -40px;
+  padding: 44px 48px 28px; border-radius: 22px; color: var(--ab-on-deep); background: var(--ab-deep);
+}
+.ab-footer p { margin: 0; }
+.ab-footer-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px 56px; }
+.ab-footer-title { font-family: var(--font-display); font-size: clamp(1.4rem, 2.2vw, 1.9rem); letter-spacing: -0.02em; line-height: 1.15; }
+.ab-footer-title em { font-style: normal; opacity: 0.75; }
+.ab-footer-desc { margin-top: 14px !important; max-width: 60ch; font-size: 0.9rem; line-height: 1.65; opacity: 0.85; }
+.ab-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ab-footer-head { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.ab-footer-links ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ab-footer-links a { color: var(--ab-on-deep); font-size: 0.88rem; text-decoration: none; opacity: 0.9; }
+.ab-footer-links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.ab-footer-base {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px;
+  padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 0.85rem;
+}
+.ab-footer-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; }
+.ab-footer-logo {   /* the logo drawn in the footer's ink, so it reads on every theme's deep colour */
+  width: 28px; height: 28px; background: currentColor;
+  -webkit-mask: url('/images/smartnautica.png') center / contain no-repeat; mask: url('/images/smartnautica.png') center / contain no-repeat;
+}
+.ab-footer-credit { flex: 1; }
+.ab-footer-credit strong { font-weight: 700; }
+.ab-footer-copy { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.ab-footer-copy small { font-size: inherit; }
+
+/* ── Admin enquiry inbox (/enquiries) ── */
+.sn-enq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.sn-enq {
+  padding: 18px 20px; border-radius: 16px; min-width: 0;
+  background: var(--sn-surface); border: 1px solid var(--sn-line);
+}
+.sn-enq.is-new { box-shadow: inset 4px 0 0 var(--sn-accent); }
+.sn-enq-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.sn-enq-from {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  font-weight: 700; color: var(--sn-ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.sn-enq-from:hover { text-decoration: underline; }
+.sn-enq-from .sn-icon { color: var(--sn-accent-ink); flex-shrink: 0; }
+.sn-enq-new {
+  padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--sn-accent-soft); color: var(--sn-accent-ink);
+}
+.sn-enq-who { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--sn-muted); }
+.sn-enq-head time { margin-left: auto; font-size: 0.82rem; color: var(--sn-muted); white-space: nowrap; }
+.sn-enq-msg {
+  margin: 12px 0 0; max-width: 80ch; font-size: 0.95rem; line-height: 1.6; color: var(--sn-ink);
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .ab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ab-cov { grid-template-columns: minmax(0, 1fr); }
+  .ab-zones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  body.sn-body .ab-page { gap: 44px; }
+  body.sn-body .ab-page > .ab-mosaic { margin-top: -20px; }
+  .ab-values { grid-template-columns: minmax(0, 1fr); }
+  .ab-value-art { height: 150px; margin-bottom: 8px; }
+  .ab-feature { grid-template-columns: minmax(0, 1fr); }
+  .ab-feature-panel { min-height: 0; padding: 24px; }
+  .ab-feature-art { width: min(62%, 240px); }
+  .ab-enquiry, .ab-footer-top { grid-template-columns: minmax(0, 1fr); }
+  .ab-enquiry, .ab-footer { padding: 32px 28px 24px; }
+  .ab-footer { margin-top: -28px; }
+}
+@media (max-width: 760px) {
+  body.sn-body:not(.sn-fleet):not(.sn-theme-admin) .ab-page { padding: 24px 16px 40px; }
+  /* The corridor is wide: on a phone the map keeps a readable size and scrolls sideways in its frame */
+  .ab-map-frame { overflow-x: auto; overscroll-behavior-x: contain; }
+  .ab-map-canvas { width: 960px; max-width: none; }
+  .ab-map-frame:hover .ab-map-canvas { transform: none; }
+  .ab-map-legend .ab-map-hint { display: inline-flex; flex-basis: 100%; }
+}
+@media (max-width: 720px) {
+  .sn-enquiries .sn-page-header { flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+  .ab-mosaic { grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; height: 280px; }
+  .ab-tile-1 { grid-row: 1 / 3; }
+  .ab-stats { grid-template-columns: minmax(0, 1fr); }
+  .ab-zones { grid-template-columns: minmax(0, 1fr); }
+  /* Sailing time: the three columns become rows, each still "port, the run, zone" top to bottom */
+  .ab-sail-legs { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .ab-sail-run { min-height: 0; }
+  .ab-sail-card { padding: 20px 18px 18px; }
+  .ab-enquiry, .ab-footer { padding: 28px 20px 22px; border-radius: 18px; }
+  .ab-footer-links { grid-template-columns: minmax(0, 1fr); }
+  .ab-footer-base { flex-direction: column; align-items: flex-start; }
+  .ab-map-legend small { margin-left: 0; }
+}
+
+/* Motion off: no hover lifts or zoom */
+body[data-motion="reduced"] .ab-feature-go, body[data-motion="reduced"] .ab-submit,
+body[data-motion="reduced"] .ab-map-canvas, body[data-motion="reduced"] .ab-zone-badge { transition: none; }
+body[data-motion="reduced"] .ab-feature-go:hover, body[data-motion="reduced"] .ab-submit:hover,
+body[data-motion="reduced"] .ab-map-frame:hover .ab-map-canvas,
+body[data-motion="reduced"] .ab-value:hover .ab-art, body[data-motion="reduced"] .ab-feature:hover .ab-art { transform: none; }
+/* Without motion the routes simply appear, and the dots and the zone marker stay still */
+body[data-motion="reduced"] .ab-link, body[data-motion="reduced"] .ab-link-set.is-shown .ab-link { stroke-dasharray: none; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ab-map-frame:hover .ab-map-canvas, .ab-value:hover .ab-art, .ab-feature:hover .ab-art { transform: none; }
+  .ab-dots circle, .ab-zone-beat { animation: none !important; }
+  .ab-link, .ab-link-set.is-shown .ab-link { stroke-dasharray: none; stroke-dashoffset: 0; }
+}
+
+/* ── Ship loader (every signed-in role; markup in views/partials/ship-loader.ejs) ──
+   The ship on the page's own colour. Timing is the Lottie's: 54 frames at 30 fps = 1.8 s, peaks at frame 27.
+   The swell runs at a steady pace; the rocking and bobbing ease in and out.
+   Palettes, from the two Lottie files: blue (Ship.json) for captain and crew, yellow (Ship (1).json) for
+   admin, whose accent is the same gold. */
+/* The layout's own entrance moves .sn-main with a transform, which would pin this fixed layer to <main>
+   instead of the screen. With the loader on the page that entrance is off: the reveal below replaces it,
+   and stays the only one after the loader is gone. */
+.sn-main:has(> .ab-loader, > .ab-page.ab-reveal) { animation: none; }
+.ab-loader {
+  position: fixed; inset: 0; z-index: 2500;   /* over the nav (1000) and toasts (2000), under the top progress line */
+  display: grid; place-content: center; justify-items: center; gap: 10px;
+  background: var(--ab-page-bg);
+  --ship-wave: #126DFF; --ship-bridge: #126DFF; --ship-hull-a: #A6C8FF; --ship-hull-b: #CEE1FF; --ship-funnel: #A6C8FF;
+  /* If the script never runs, the loader steps aside on its own after 6 s */
+  animation: ab-loader-away 0.65s ease 6s forwards;
+}
+body.sn-theme-admin .ab-loader {
+  --ship-wave: #FFE014; --ship-bridge: #FFE014; --ship-hull-a: #FFF4A8; --ship-hull-b: #FFF8CC; --ship-funnel: #FFF4A8;
+}
+.ab-ship { display: block; width: 148px; height: auto; animation: ab-ship-in 0.45s var(--sn-ease, ease-out) backwards; }
+.ab-ship-funnel path { fill: var(--ship-funnel); }
+.ab-ship-bridge path { fill: var(--ship-bridge); }
+.ab-ship-hull-a path { fill: var(--ship-hull-a); }
+.ab-ship-hull-b path { fill: var(--ship-hull-b); }
+.ab-ship-wave path { fill: var(--ship-wave); }
+.ab-ship-sea { fill: var(--ab-page-bg); }   /* hides the hull below the waterline */
+.ab-loader-text {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ab-page-ink); animation: ab-ship-in 0.45s var(--sn-ease, ease-out) 0.1s backwards;
+}
+/* Each part turns about its own centre, as in the Lottie (SVG transforms start from the drawing's origin) */
+.ab-ship-hull-a, .ab-ship-hull-b, .ab-ship-bridge, .ab-ship-funnel, .ab-ship-cover {
+  animation: 1.8s ease-in-out infinite;
+}
+.ab-ship-hull-a { animation-name: ab-hull-a; }
+.ab-ship-hull-b { animation-name: ab-hull-b; }
+.ab-ship-bridge { animation-name: ab-bob-7; }
+.ab-ship-funnel, .ab-ship-cover { animation-name: ab-bob-4; }
+.ab-ship-wave { animation: ab-swell 1.8s linear infinite; }
+@keyframes ab-hull-a {
+  0%, 100% { transform: translate(71.08px, 113.18px) rotate(-4deg); }
+  50% { transform: translate(71.07px, 112.93px) rotate(4deg); }
+}
+@keyframes ab-hull-b {
+  0%, 100% { transform: translate(128.92px, 108.84px) rotate(-4deg); }
+  50% { transform: translate(128.93px, 117.07px) rotate(4deg); }
+}
+@keyframes ab-bob-7 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+@keyframes ab-bob-4 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+/* Four swells (4 × 39.2) per loop, so the wave joins up with no jump */
+@keyframes ab-swell { from { transform: translate(42px, 142px); } to { transform: translate(-114.8px, 142px); } }
+@keyframes ab-ship-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ab-loader-away { to { opacity: 0; visibility: hidden; } }
+
+/* Hand-over: the loader fades into the page colour as the ship sails up and away, and the page rises in
+   underneath with the same stagger it uses on every visit */
+.ab-loader.is-leaving {
+  animation: none; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.65s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.65s;
+}
+.ab-loader.is-leaving .ab-ship { transform: translateY(-14px) scale(0.92); transition: transform 0.65s var(--sn-ease, ease); }
+.ab-loader.is-leaving .ab-loader-text { opacity: 0; transition: opacity 0.25s ease; }
+.ab-page.ab-reveal > * { animation: ab-reveal 0.7s var(--sn-ease, ease-out) 0.12s backwards; }
+.ab-page.ab-reveal > :nth-child(2) { animation-delay: 0.19s; }
+.ab-page.ab-reveal > :nth-child(3) { animation-delay: 0.26s; }
+.ab-page.ab-reveal > :nth-child(n+4) { animation-delay: 0.33s; }
+@keyframes ab-reveal { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* Motion off on the device: no loader at all (the app's own setting never renders it) */
+@media (prefers-reduced-motion: reduce) { .ab-loader { display: none; } }
+
+/* Windows high contrast: plain system colours */
+@media (forced-colors: active) {
+  .ab-loader { background: Canvas; }
+  .ab-loader-text { color: CanvasText; }
+  .ab-ship { forced-color-adjust: none; }
+  .ab-ship-sea { fill: Canvas; }
+  .ab-enquiry, .ab-footer, .ab-stats .ab-stat-strong { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .ab-enquiry::before { display: none; }
+  .ab-footer-logo { background: CanvasText; }
+  .ab-zone-badge circle, .ab-zone-pin, .ab-zone-n, .ab-key { forced-color-adjust: none; }
+}

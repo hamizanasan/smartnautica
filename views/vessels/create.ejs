@@ -1,0 +1,234 @@
+<%
+  var fd = typeof formData !== 'undefined' && formData ? formData : {};
+  var errs = typeof errors !== 'undefined' && errors ? errors : {};
+  var val = function(k) { return fd[k] == null ? '' : fd[k]; };
+  var invalid = function(k) { return errs[k] ? ' is-invalid' : ''; };
+  var aria = function(k) { return 'aria-describedby="err-' + k + '"' + (errs[k] ? ' aria-invalid="true"' : ''); };
+  var sel = function(k, v) { return fd[k] === v ? 'selected' : ''; };
+  var thisYear = new Date().getFullYear();
+%>
+<div class="sn-page sn-page-sm sn-page-center">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">Register New Vessel</div>
+      <div class="sn-page-sub">Add a vessel to the SmartNautica fleet registry</div>
+    </div>
+    <a href="/vessels" class="sn-btn sn-btn-ghost">← Back</a>
+  </div>
+
+  <div class="sn-alert sn-alert-error mb-3" id="formSummary" role="alert"<%= error ? '' : ' hidden' %>><%= error || '' %></div>
+
+  <div class="sn-card sn-card-static">
+    <p class="sn-req-note">Fields marked <span class="sn-req">*</span> are required.</p>
+
+    <form method="POST" action="/vessels" id="vesselForm" novalidate
+      data-bbox="<%= JSON.stringify(bbox) %>" data-year="<%= thisYear %>">
+
+      <div class="sn-form-section">
+        <div class="sn-form-section-title">Vessel Identity</div>
+        <div class="sn-form-grid">
+          <div class="sn-form-group">
+            <label class="sn-label" for="name">Vessel Name <span class="sn-req" aria-hidden="true">*</span></label>
+            <input class="sn-input<%= invalid('name') %>" type="text" id="name" name="name" required maxlength="60"
+              value="<%= val('name') %>" placeholder="MV Pacific Star" <%- aria('name') %>>
+            <div class="sn-field-error" id="err-name"><%= errs.name || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="imo_number">IMO Number <span class="sn-req" aria-hidden="true">*</span></label>
+            <input class="sn-input<%= invalid('imo_number') %>" type="text" id="imo_number" name="imo_number" required
+              value="<%= val('imo_number') %>" placeholder="IMO 9781011" autocomplete="off" <%- aria('imo_number') %>>
+            <div class="sn-field-error" id="err-imo_number"><%= errs.imo_number || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="mmsi">MMSI</label>
+            <input class="sn-input<%= invalid('mmsi') %>" type="text" id="mmsi" name="mmsi" inputmode="numeric" maxlength="9"
+              value="<%= val('mmsi') %>" placeholder="533120101" <%- aria('mmsi') %>>
+            <div class="sn-field-error" id="err-mmsi"><%= errs.mmsi || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="call_sign">Call Sign</label>
+            <input class="sn-input<%= invalid('call_sign') %>" type="text" id="call_sign" name="call_sign" maxlength="7"
+              value="<%= val('call_sign') %>" placeholder="9MRV2" autocapitalize="characters" <%- aria('call_sign') %>>
+            <div class="sn-field-error" id="err-call_sign"><%= errs.call_sign || '' %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sn-form-section">
+        <div class="sn-form-section-title">Vessel Details</div>
+        <div class="sn-form-grid">
+          <div class="sn-form-group">
+            <label class="sn-label" for="vessel_type">Vessel Type <span class="sn-req" aria-hidden="true">*</span></label>
+            <select class="sn-select<%= invalid('vessel_type') %>" id="vessel_type" name="vessel_type" required <%- aria('vessel_type') %>>
+              <option value="">Select type...</option>
+              <option value="Tanker" <%= sel('vessel_type', 'Tanker') %>>Tanker</option>
+              <option value="Bulk Carrier" <%= sel('vessel_type', 'Bulk Carrier') %>>Bulk Carrier</option>
+              <option value="Container Ship" <%= sel('vessel_type', 'Container Ship') %>>Container Ship</option>
+              <option value="LNG Carrier" <%= sel('vessel_type', 'LNG Carrier') %>>LNG Carrier</option>
+              <option value="VLCC" <%= sel('vessel_type', 'VLCC') %>>VLCC (Very Large Crude Carrier)</option>
+              <option value="Chemical Tanker" <%= sel('vessel_type', 'Chemical Tanker') %>>Chemical Tanker</option>
+              <option value="Offshore Supply" <%= sel('vessel_type', 'Offshore Supply') %>>Offshore Supply Vessel</option>
+              <option value="General Cargo" <%= sel('vessel_type', 'General Cargo') %>>General Cargo</option>
+            </select>
+            <div class="sn-field-error" id="err-vessel_type"><%= errs.vessel_type || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="flag_state">Flag State</label>
+            <input class="sn-input<%= invalid('flag_state') %>" type="text" id="flag_state" name="flag_state" maxlength="56"
+              value="<%= val('flag_state') %>" placeholder="Malaysia" <%- aria('flag_state') %>>
+            <div class="sn-field-error" id="err-flag_state"><%= errs.flag_state || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="owner_company">Owner / Company</label>
+            <input class="sn-input<%= invalid('owner_company') %>" type="text" id="owner_company" name="owner_company" maxlength="100"
+              value="<%= val('owner_company') %>" placeholder="MISC Berhad" <%- aria('owner_company') %>>
+            <div class="sn-field-error" id="err-owner_company"><%= errs.owner_company || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="year_built">Year Built</label>
+            <input class="sn-input<%= invalid('year_built') %>" type="text" id="year_built" name="year_built" inputmode="numeric" maxlength="4"
+              value="<%= val('year_built') %>" placeholder="2018" <%- aria('year_built') %>>
+            <div class="sn-field-error" id="err-year_built"><%= errs.year_built || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="gross_tonnage">Gross Tonnage (GT)</label>
+            <input class="sn-input<%= invalid('gross_tonnage') %>" type="text" id="gross_tonnage" name="gross_tonnage" inputmode="decimal"
+              value="<%= val('gross_tonnage') %>" placeholder="85000" <%- aria('gross_tonnage') %>>
+            <div class="sn-field-error" id="err-gross_tonnage"><%= errs.gross_tonnage || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="deadweight_tonnage">Deadweight (DWT)</label>
+            <input class="sn-input<%= invalid('deadweight_tonnage') %>" type="text" id="deadweight_tonnage" name="deadweight_tonnage" inputmode="decimal"
+              value="<%= val('deadweight_tonnage') %>" placeholder="160000" <%- aria('deadweight_tonnage') %>>
+            <div class="sn-field-error" id="err-deadweight_tonnage"><%= errs.deadweight_tonnage || '' %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sn-form-section">
+        <div class="sn-form-section-title">Engine &amp; Propulsion</div>
+        <div class="sn-form-grid">
+          <div class="sn-form-group">
+            <label class="sn-label" for="engine_power_kw">Engine Power (kW) <span class="sn-req" aria-hidden="true">*</span></label>
+            <input class="sn-input<%= invalid('engine_power_kw') %>" type="text" id="engine_power_kw" name="engine_power_kw" required inputmode="decimal"
+              value="<%= val('engine_power_kw') %>" placeholder="15000" <%- aria('engine_power_kw') %>>
+            <div class="sn-field-error" id="err-engine_power_kw"><%= errs.engine_power_kw || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="max_speed_knots">Max Speed (knots) <span class="sn-req" aria-hidden="true">*</span></label>
+            <input class="sn-input<%= invalid('max_speed_knots') %>" type="text" id="max_speed_knots" name="max_speed_knots" required inputmode="decimal"
+              value="<%= val('max_speed_knots') %>" placeholder="14.5" <%- aria('max_speed_knots') %>>
+            <div class="sn-field-error" id="err-max_speed_knots"><%= errs.max_speed_knots || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="fuel_type">Fuel Type</label>
+            <select class="sn-select<%= invalid('fuel_type') %>" id="fuel_type" name="fuel_type" <%- aria('fuel_type') %>>
+              <option value="HFO" <%= sel('fuel_type', 'HFO') %>>HFO (Heavy Fuel Oil)</option>
+              <option value="MDO" <%= sel('fuel_type', 'MDO') %>>MDO (Marine Diesel Oil)</option>
+              <option value="MGO" <%= sel('fuel_type', 'MGO') %>>MGO (Marine Gas Oil)</option>
+            </select>
+            <div class="sn-field-error" id="err-fuel_type"><%= errs.fuel_type || '' %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sn-form-section">
+        <div class="sn-form-section-title">Initial Position (optional)</div>
+        <div class="sn-form-grid sn-form-grid-3">
+          <div class="sn-form-group">
+            <label class="sn-label" for="current_lat">Latitude</label>
+            <input class="sn-input<%= invalid('current_lat') %>" type="text" id="current_lat" name="current_lat" inputmode="decimal"
+              value="<%= val('current_lat') %>" placeholder="5.28" <%- aria('current_lat') %>>
+            <div class="sn-field-error" id="err-current_lat"><%= errs.current_lat || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="current_lng">Longitude</label>
+            <input class="sn-input<%= invalid('current_lng') %>" type="text" id="current_lng" name="current_lng" inputmode="decimal"
+              value="<%= val('current_lng') %>" placeholder="115.24" <%- aria('current_lng') %>>
+            <div class="sn-field-error" id="err-current_lng"><%= errs.current_lng || '' %></div>
+          </div>
+          <div class="sn-form-group">
+            <label class="sn-label" for="current_heading">Heading (°)</label>
+            <input class="sn-input<%= invalid('current_heading') %>" type="text" id="current_heading" name="current_heading" inputmode="numeric" maxlength="3"
+              value="<%= val('current_heading') %>" placeholder="090" <%- aria('current_heading') %>>
+            <div class="sn-field-error" id="err-current_heading"><%= errs.current_heading || '' %></div>
+          </div>
+        </div>
+        <div class="sn-form-hint">Malaysian waters only: latitude <%= bbox.latMin %>° to <%= bbox.latMax %>°, longitude <%= bbox.lngMin %>° to <%= bbox.lngMax %>°, and the position must be at sea.</div>
+      </div>
+
+      <div class="sn-form-actions">
+        <a href="/vessels" class="sn-btn sn-btn-ghost">Cancel</a>
+        <button class="sn-btn sn-btn-primary" type="submit">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+          Register Vessel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/vessel-validate.js"></script>
+<script>
+// Live checks with the same rules the server uses; the server also checks duplicates and land
+(function () {
+  var form = document.getElementById('vesselForm');
+  var summary = document.getElementById('formSummary');
+  var opts = { bbox: JSON.parse(form.dataset.bbox), year: +form.dataset.year };
+  var fields = [].slice.call(form.querySelectorAll('input[name], select[name]'));
+  // Fields that already show a server message count as touched
+  var touched = {};
+  fields.forEach(function (f) { if (f.classList.contains('is-invalid')) touched[f.name] = true; });
+
+  function values() {
+    var v = {};
+    fields.forEach(function (f) { v[f.name] = f.value; });
+    return v;
+  }
+
+  function show(errors) {
+    fields.forEach(function (f) {
+      var msg = touched[f.name] ? errors[f.name] || '' : '';
+      var box = document.getElementById('err-' + f.name);
+      // Keep a server-only message (duplicate IMO, position on land) until the field is edited
+      if (!msg && f.dataset.server === '1') return;
+      box.textContent = msg;
+      f.classList.toggle('is-invalid', !!msg);
+      if (msg) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid');
+    });
+  }
+
+  fields.forEach(function (f) {
+    if (f.classList.contains('is-invalid')) f.dataset.server = '1';
+    var check = function () { touched[f.name] = true; show(SNVesselRules.validateVessel(values(), opts)); };
+    f.addEventListener('blur', check);
+    f.addEventListener('change', check);
+    f.addEventListener('input', function () {
+      f.dataset.server = '';
+      // "On land" is about the pair, so editing either coordinate clears it
+      if (f.name === 'current_lat' || f.name === 'current_lng') form.current_lat.dataset.server = '';
+      if (touched[f.name]) show(SNVesselRules.validateVessel(values(), opts));
+    });
+  });
+
+  form.addEventListener('submit', function (e) {
+    fields.forEach(function (f) { touched[f.name] = true; });
+    var errors = SNVesselRules.validateVessel(values(), opts);
+    show(errors);
+    var bad = fields.filter(function (f) { return f.classList.contains('is-invalid'); });
+    if (!bad.length) return;
+    e.preventDefault();
+    summary.textContent = bad.length + (bad.length > 1 ? ' fields need' : ' field needs') + ' fixing before the vessel can be registered.';
+    summary.hidden = false;
+    bad[0].focus();
+  });
+})();
+</script>

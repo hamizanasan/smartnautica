@@ -1,0 +1,128 @@
+/* SmartNautica — typography, after the "Save the Ocean" poster
+   Montserrat (geometric) carries headings and headline figures; Open Sans (humanist) carries everything you read.
+   Page titles: heavy caps with a top-to-bottom depth gradient and a fading rule that runs to the edge.
+   Loaded last, so it wins over the per-theme sizes in admin.css and fleet.css without touching their colours. */
+
+:root {
+  --font-sans:    'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Depth gradient for page titles (dark at the surface of the glyph, lighter below) and the rule beside them.
+     Light themes: logo blue to a lighter sea blue, 3.8:1 or better on the page, fine for large bold text. */
+  --title-from: #1A5276;
+  --title-to:   #2E7BAD;
+  --rule-from:  rgba(46, 123, 173, 0);
+  --rule-to:    #1A5276;
+}
+/* Captain's Deep Ocean is dark: mist to sky keeps the gradient readable */
+body.sn-theme-captain {
+  --title-from: #FFFFFF;
+  --title-to:   #B2D5E2;
+  --rule-from:  rgba(178, 213, 226, 0);
+  --rule-to:    #B2D5E2;
+}
+
+body.sn-body { font-family: var(--font-sans); }
+body.sn-body input, body.sn-body select, body.sn-body textarea, body.sn-body button { font-family: inherit; }
+
+/* Headings: Montserrat, sentence case (like the poster's card titles) */
+body.sn-body h1, body.sn-body h2, body.sn-body h3, body.sn-body h4,
+body.sn-body .sn-card-title, body.sn-body .sn-section-title, body.sn-body .sn-form-section-title,
+body.sn-body .sn-rdv-title, body.sn-body .sn-rdv-checklist-title, body.sn-body .sn-rdv-phase-name,
+body.sn-body .sn-ai-title, body.sn-body .sn-empty-title, body.sn-body .sn-error-title,
+body.sn-body .sn-vessel-name, body.sn-body .sn-pf-ship-name, body.sn-body .sn-nav-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+body.sn-body .sn-card-title { font-weight: 700; }
+body.sn-body h2, body.sn-body h3 { font-weight: 700; }
+
+/* ---------- Page titles: heavy caps, depth gradient, rule to the edge ---------- */
+body.sn-body .sn-page-header > div:first-child { flex: 1 1 auto; min-width: 0; }
+body.sn-body .sn-page-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--title-from);   /* fallback where text clipping is unavailable */
+  background: linear-gradient(180deg, var(--title-from) 18%, var(--title-to) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* The poster's fading line, from the end of the title to the end of the title column: page titles, the captain
+   and crew dashboard greeting, the map panel's title, and (centred, below) the error pages' title. Not on the
+   About page, the profile, the admin dashboard, Settings or Enquiries (those titles carry .sn-title-plain). */
+body.sn-body .sn-page-title::after,
+body.sn-body .sn-wxp-title-row h1::after {
+  content: '';
+  flex: 1 1 48px;
+  min-width: 48px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--rule-from), var(--rule-to));
+}
+/* A page title without the line */
+body.sn-body .sn-page-title.sn-title-plain::after { content: none; }
+/* A title beside an icon: the text column stretches, so the line runs on like any other title's */
+body.sn-body .sn-head-with-icon > div { flex: 1 1 auto; min-width: 0; }
+/* Map panel title: the line runs from the title to "Live" */
+body.sn-body .sn-wxp-title-row h1 { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: 14px; }
+body.sn-body .sn-wxp-title-row h1::after { flex-basis: 24px; min-width: 24px; height: 3px; }
+/* Error pages are centred: the same line, centred under the title and fading at both ends */
+body.sn-body .sn-error-title::after {
+  content: '';
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: 4px;
+  margin: 16px auto 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--rule-from), var(--rule-to), var(--rule-from));
+}
+/* The dashboard greeting is a welcome: Montserrat, sentence case, solid ink, with the same line as every title */
+body.sn-body .sn-page-title.sn-greeting,
+body.sn-body .sa-greeting {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  letter-spacing: -0.015em;
+  text-transform: none;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+body.sn-body .sn-page-title.sn-greeting { color: var(--fx-ink, inherit); }
+body.sn-body .sa-greeting { display: block; }   /* admin greeting: no line */
+
+/* Headline figures in the display face, light like the poster's thin line */
+body.sn-body .sn-stat-value,
+body.sn-body .sa-kpi dd,
+body.sn-body .sa-attn-big span,
+body.sn-body .sf-myship-wx dd {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 640px) {
+  body.sn-body .sn-page-title { font-size: 1.6rem; }
+  /* On a phone the headings take the full width; the line would only be a stub */
+  body.sn-body .sn-page-title::after { display: none; }
+}
+
+/* Windows high-contrast: plain system text, no gradient */
+@media (forced-colors: active) {
+  body.sn-body .sn-page-title { background: none; -webkit-text-fill-color: CanvasText; color: CanvasText; }
+  body.sn-body .sn-page-title::after, body.sn-body .sn-wxp-title-row h1::after,
+  body.sn-body .sn-error-title::after { background: CanvasText; }
+}

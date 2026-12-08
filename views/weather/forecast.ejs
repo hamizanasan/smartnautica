@@ -1,0 +1,66 @@
+<div class="sn-wxpage">
+  <div class="sn-wx sn-wx-page" data-wx-mount data-panel="wxPanel"></div>
+
+  <aside class="sn-wxpanel" id="wxPanel" aria-label="Fleet weather">
+    <header class="sn-wxp-head">
+      <div class="sn-wxp-title-row">
+        <h1>Weather Forecast</h1>
+        <span class="sn-wxp-livedot">Live · 5 s</span>
+      </div>
+      <p data-wx="source">Loading forecast…</p>
+      <div class="sn-wxp-counts" data-wx="counts"></div>
+    </header>
+
+    <section class="sn-wxp-section">
+      <h2>Corridor at <span data-wx="when">—</span></h2>
+      <div class="sn-wxp-stats" data-wx="extremes"></div>
+    </section>
+
+    <section class="sn-wxp-section">
+      <h2>Fleet <span class="sn-wxp-count" data-wx="fleet-count">0</span></h2>
+      <p class="sn-wxp-hint">Weather at each vessel for the selected hour. Vessels heading to a rendezvous are shown where they will be. Select one to find it; hover a vessel on the map for its details, or click it to follow it.</p>
+      <ul class="sn-wxp-fleet" data-wx="fleet"></ul>
+    </section>
+
+    <section class="sn-wxp-section">
+      <h2>Route weather outlook</h2>
+      <p class="sn-wxp-hint">Forecast every 3 hours of sailing along each remaining route. The A* router costs each sea cell with the forecast for the hour the vessel reaches it.</p>
+      <div data-wx="routes"></div>
+    </section>
+
+    <section class="sn-wxp-section">
+      <h2>Key</h2>
+      <div class="sn-wxp-key">
+        <span><i class="sn-wxp-dot" style="background:#64748b"></i>Idle</span>
+        <span><i class="sn-wxp-dot" style="background:#22c55e"></i>Active</span>
+        <span><i class="sn-wxp-dot" style="background:#2dd4bf"></i>Under way</span>
+        <span><i class="sn-wxp-dot" style="background:#0ea5e9"></i>STS operation</span>
+        <span><i class="sn-wxp-dot" style="background:#f59e0b"></i>Maintenance</span>
+        <span><i class="sn-wxp-dot" style="background:#94a3b8"></i>Anchored</span>
+        <span><i class="sn-swatch-line" style="background:#1d4ed8"></i>Vessel A route</span>
+        <span><i class="sn-swatch-line" style="background:#c2410c"></i>Vessel B route</span>
+        <span><i class="sn-swatch-dash"></i>Original route (replaced)</span>
+        <span><i class="sn-wxp-course"></i>Course: position in 1 hour</span>
+        <span><i class="sn-wx-ghost-key"></i>Projected position at the selected hour</span>
+        <span><i class="sn-wx-chip sn-wx-fair"></i>Fair: under 20 kn, under 2.5 m</span>
+        <span><i class="sn-wx-chip sn-wx-rough"></i>Rough: up to gale force or 4 m</span>
+        <span><i class="sn-wx-chip sn-wx-severe"></i>Severe: gale force (34 kn) or 4 m and above</span>
+        <span><i class="sn-wx-zone sn-wx-fair"></i>STS zone, colour by OCIMF limits</span>
+        <span><i class="sn-swatch-zone" style="background:rgba(185,28,28,0.38);border-color:#b91c1c"></i>Typhoon core (no entry)</span>
+        <span><i class="sn-swatch-zone" style="background:rgba(161,98,7,0.38);border-color:#a16207"></i>Storm core (no entry)</span>
+        <span><i class="sn-swatch-goal"></i>Rendezvous point</span>
+      </div>
+    </section>
+
+    <section class="sn-wxp-section">
+      <h2>Shortcuts</h2>
+      <nav class="sn-wxp-links" aria-label="Related pages">
+        <a href="/operations">STS Operations</a>
+        <a href="/vessels">Vessels</a>
+        <a href="/weather">Weather Routing</a>
+        <a href="/emissions">CO₂ Calculator</a>
+      </nav>
+    </section>
+  </aside>
+</div>
+<script src="/js/weather-map.js"></script>

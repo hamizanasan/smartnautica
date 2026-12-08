@@ -1,0 +1,538 @@
+/* STS operation page: typhoon exclusion zones, the blocked-plan banner, the stage layout and the gated Advance button.
+   Styled only with the shared --sn-* tokens, so it follows the captain, crew and admin themes. */
+
+/* ── Blocked STS plan ─────────────────────────────────────────────────────── */
+.sts-blocked {
+  display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 14px 16px; border-radius: 10px;
+  background: color-mix(in srgb, var(--sn-bad) 12%, transparent); border: 1.5px solid var(--sn-bad); color: var(--sn-ink);
+}
+.sts-blocked > .sn-icon { color: var(--sn-bad); margin-top: 1px; }
+.sts-blocked > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sts-blocked strong { color: var(--sn-bad); font-weight: 800; }
+.sts-blocked span { line-height: 1.5; overflow-wrap: anywhere; }
+.sts-blocked-next { font-size: 0.85rem; color: var(--sn-muted); }
+.sts-start-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+#rdvStartBtn { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+#rdvStartBtn:disabled { opacity: 1; filter: none; cursor: not-allowed; background: var(--sn-sunken); color: var(--sn-muted); box-shadow: inset 0 0 0 1.5px var(--sn-line); }
+.sts-btn-why { font-size: 0.78rem; font-weight: 600; color: var(--sn-bad); }
+
+/* ── Typhoon exclusion zones ──────────────────────────────────────────────── */
+.sts-ty-wrap { padding: 0 24px 8px; }
+.sts-ty {
+  margin-top: 20px; padding: 18px; border-radius: 12px; border: 1px solid var(--sn-line);
+  background: var(--sn-sunken); color: var(--sn-ink); display: flex; flex-direction: column; gap: 16px;
+}
+.sts-ty-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.sts-ty-head > div { min-width: 0; flex: 1 1 320px; }
+.sts-ty-title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1rem; font-weight: 800; color: var(--sn-ink); }
+.sts-ty-title .sn-icon { color: var(--sn-bad); }
+.sts-ty-sub { margin: 0; font-size: 0.85rem; line-height: 1.55; color: var(--sn-muted); max-width: 72ch; }
+.sts-ty-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sts-ty-zone {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px;
+  background: var(--sn-surface); border: 1px solid var(--sn-line);
+}
+.sts-ty-ring { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 2.5px solid var(--sn-bad); background: color-mix(in srgb, var(--sn-bad) 22%, transparent); }
+.sts-ty-zone-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.sts-ty-zone-text strong { font-weight: 700; }
+.sts-ty-zone-text span { font-size: 0.8rem; color: var(--sn-muted); overflow-wrap: anywhere; }
+.sts-ty-r { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sts-ty-radius { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sts-ty-radius label { font-size: 0.8rem; color: var(--sn-muted); }
+.sts-ty-radius .sn-input { width: 84px; min-height: 40px; font-variant-numeric: tabular-nums; }
+.sts-unit { font-size: 0.8rem; color: var(--sn-muted); }
+
+.sts-ty-form { display: flex; flex-direction: column; gap: 14px; }
+.sts-seg { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sts-seg legend { font-size: 0.8rem; font-weight: 700; color: var(--sn-muted); margin-bottom: 6px; padding: 0; }
+.sts-seg label { position: relative; cursor: pointer; }
+.sts-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.sts-seg span {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-height: 48px; border-radius: 10px;
+  border: 1.5px solid var(--sn-line); background: var(--sn-surface); font-weight: 700; font-size: 0.88rem;
+}
+.sts-seg small { font-weight: 500; font-size: 0.75rem; color: var(--sn-muted); }
+.sts-seg input:checked + span { border-color: var(--sn-bad); box-shadow: inset 0 0 0 1px var(--sn-bad); }
+.sts-seg input:focus-visible + span { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+
+.sts-ty-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.sts-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sts-field[hidden] { display: none; }
+.sts-field-wide { grid-column: 1 / -1; }
+.sts-field label { font-size: 0.82rem; font-weight: 700; color: var(--sn-ink); display: flex; justify-content: space-between; gap: 8px; }
+.sts-field label small { font-weight: 500; color: var(--sn-muted); }
+.sts-field output { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--sn-ink); }
+.sts-field input[type="range"] { width: 100%; accent-color: var(--sn-bad); min-height: 32px; }
+.sts-range-row { display: flex; align-items: center; gap: 10px; }
+.sts-range-row input[type="range"] { flex: 1; }
+.sts-range-row .sn-input { width: 84px; font-variant-numeric: tabular-nums; }
+.sts-ty-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sts-ty-hint, .sts-ty-empty { font-size: 0.8rem; color: var(--sn-muted); margin: 0; }
+.sts-ty-msg { padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sts-ty-msg.is-info { background: var(--sn-accent-soft); color: var(--sn-ink); }
+.sts-ty-msg.is-error { background: color-mix(in srgb, var(--sn-bad) 12%, transparent); color: var(--sn-ink); border: 1.5px solid var(--sn-bad); font-weight: 600; }
+
+/* ══ Rendezvous Command Center: soft neumorphic surface, at half strength ══════
+   One surface colour per theme, with a light and a dark shadow. Things you can act on are RAISED; things that are
+   done or waiting are PRESSED in. Shadows are kept to half depth and every shape also has a hairline edge, so the
+   layout reads without relying on shadows (and high-contrast mode draws real borders, below). Text keeps the theme's
+   ink tokens. The stage gate (the critical area) sits highest, ringed red while blocked and green when ready.
+   --stage-c is each stage's own colour; it marks graphics only. */
+.sn-rdv-panel.sts-cc {
+  /* Captain (dark) */
+  --neu-bg: #11263b;
+  --neu-hi: rgba(140, 185, 230, 0.07);
+  --neu-lo: rgba(0, 6, 14, 0.42);
+  --neu-edge: rgba(255, 255, 255, 0.08);
+  --track-c: #38bdf8;
+  --neu-raise: -3px -3px 7px var(--neu-hi), 4px 4px 9px var(--neu-lo);
+  --neu-raise-lg: -5px -5px 12px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --neu-raise-sm: -2px -2px 4px var(--neu-hi), 2px 2px 5px var(--neu-lo);
+  --neu-press: inset 2px 2px 5px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  --neu-groove: inset 1px 1px 2px var(--neu-lo), inset -1px -1px 2px var(--neu-hi);
+  background: var(--neu-bg); border: 1px solid var(--neu-edge); color: var(--sn-ink);
+}
+body.sn-theme-crew .sn-rdv-panel.sts-cc {
+  --neu-bg: #E8EDF3; --neu-hi: rgba(255, 255, 255, 0.8); --neu-lo: rgba(96, 114, 144, 0.22);
+  --neu-edge: rgba(15, 23, 42, 0.09); --track-c: #0369a1;
+}
+body.sn-theme-admin .sn-rdv-panel.sts-cc {
+  --neu-bg: #EEEBE5; --neu-hi: rgba(255, 255, 255, 0.85); --neu-lo: rgba(136, 124, 100, 0.24);
+  --neu-edge: rgba(29, 29, 31, 0.09); --track-c: #252528;
+}
+.sn-rdv-phase-body.sts-stage { display: flex; flex-direction: column; gap: 30px; padding: 30px; color: var(--sn-ink); background: transparent; }
+
+/* Older inline greys and whites in the command center follow the theme ink instead, so they stay readable */
+.sts-cc [style*="color:white"], .sts-cc [style*="color: white"] { color: var(--sn-ink) !important; }
+.sts-cc [style*="color:#94a3b8"], .sts-cc [style*="color:#64748b"] { color: var(--sn-muted) !important; }
+
+/* Header */
+.sts-cc .sn-rdv-header { background: transparent; border-bottom: 1px solid var(--neu-edge); padding: 18px 30px; }
+.sts-cc .sn-rdv-title { color: var(--sn-ink); }
+.sts-cc-mark { display: inline-grid; place-items: center; color: var(--sn-ok); }
+
+/* Every status mark in the section uses the sprite icons on the same surface. A stage colour is blended toward the
+   ink so it keeps contrast on both the dark and the light surfaces. */
+.sts-cc-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sn-ink);
+  background: var(--neu-bg); box-shadow: var(--neu-groove), inset 0 0 0 1px var(--neu-edge);
+}
+.sts-cc-pill .sn-icon { color: color-mix(in srgb, var(--stage-c, var(--sn-muted)) 72%, var(--sn-ink)); stroke-width: 2; }
+.sts-cc-pill[data-state="hold"], .sts-cc-pill[data-state="hold"] .sn-icon { color: var(--sn-bad); }
+.sts-cc-pill[data-state="done"] .sn-icon { color: var(--sn-ok); }
+.sts-cc-pill[data-state="standby"] { color: var(--sn-muted); }
+.sts-cc-pill[data-state="standby"] .sn-icon { color: var(--sn-muted); }
+
+/* ── Progress tracker: status, action required, milestones (after the reference card) ── */
+.sts-track {
+  margin: 24px 30px 6px; padding: 24px 28px 26px; border-radius: 20px; background: var(--neu-bg);
+  box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge); display: flex; flex-direction: column; gap: 26px;
+}
+/* Status in the centre of the card, the action it needs right beneath it */
+.sts-track-head { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.sts-track-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.sts-track-head .sts-track-status, .sts-track-head .sts-track-action { justify-content: center; text-align: left; }
+.sts-track-head .sts-track-cell + .sts-track-cell { padding-top: 16px; border-top: 1px solid var(--neu-edge); min-width: min(100%, 420px); }
+.sts-track-cap { font-size: 0.85rem; color: var(--sn-muted); }
+.sts-track-status { display: flex; align-items: center; gap: 14px; font-size: 1.35rem; font-weight: 800; line-height: 1.2; color: var(--sn-ink); }
+/* The status sits in the same raised icon tile as the stage header */
+.sts-track-status-icon {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px;
+  background: var(--neu-bg); box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge);
+  color: color-mix(in srgb, var(--stage-c) 72%, var(--sn-ink));
+}
+.sts-track-status-icon .sn-icon { stroke-width: 2; }
+.sts-track-status-icon[data-state="done"] { color: var(--sn-ok); }
+.sts-track-status-icon[data-state="hold"] { color: var(--sn-bad); }
+.sts-track-action { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 600; color: var(--sn-ink); line-height: 1.35; min-height: 46px; }
+.sts-track-action-icon {
+  width: 28px; height: 28px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  color: #ffffff; background: #C2660A;
+}
+.sts-track-action-icon .sn-icon { stroke-width: 2.4; }
+.sts-track-action[data-state="alert"] .sts-track-action-icon { background: var(--sn-bad); }
+.sts-track-action[data-state="ready"] .sts-track-action-icon,
+.sts-track-action[data-state="none"] .sts-track-action-icon { background: var(--sn-ok); }
+.sts-track-action[data-state="wait"] .sts-track-action-icon { background: var(--sn-muted); }
+.sts-track-action[data-state="none"] { color: var(--sn-muted); font-weight: 500; }
+
+.sts-track-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Each milestone is centred in its fifth of the card, so the row balances: equal space before the first dot
+   and after the last, labels sitting under their dots */
+.sts-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 8px 0; min-width: 0; text-align: center; }
+/* The line runs from this dot's centre to the next one's; finished ones are filled, the current one fills with its gate */
+.sts-step-line { position: absolute; top: 7px; left: 50%; right: -50%; height: 6px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-groove); overflow: hidden; }
+.sts-step:last-child .sts-step-line { display: none; }
+.sts-step-line i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--track-c); transition: width 0.8s var(--sn-ease, ease); }
+.sts-step.is-done .sts-step-line i { width: 100%; }
+.sts-step-dot {
+  position: absolute; top: 2px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; z-index: 1;
+  background: color-mix(in srgb, var(--sn-muted) 45%, var(--neu-bg)); box-shadow: 0 0 0 3px var(--neu-bg);
+}
+.sts-step.is-done .sts-step-dot { background: var(--track-c); }
+.sts-step.is-now .sts-step-dot { background: var(--track-c); box-shadow: 0 0 0 3px var(--neu-bg), 0 0 0 5px color-mix(in srgb, var(--track-c) 45%, transparent); }
+/* The current stage beats slowly: the dot swells a touch, a soft ring spreads out and fades, and the line
+   behind it brightens in time. One beat every 2.4 s, eased, so it reads as alive without pulling the eye. */
+.sts-step.is-now .sts-step-dot { animation: sts-beat-dot 2.4s ease-in-out infinite; }
+.sts-step.is-now .sts-step-dot::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%;
+  border: 2px solid var(--track-c); opacity: 0; animation: sts-beat-ring 2.4s ease-out infinite;
+}
+.sts-step.is-now .sts-step-line i { animation: sts-beat-line 2.4s ease-in-out infinite; }
+@keyframes sts-beat-dot { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.18); } 60% { transform: scale(1); } }
+@keyframes sts-beat-ring { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes sts-beat-line { 0%, 100% { opacity: 0.7; } 35% { opacity: 1; } }
+/* Stopped by an admin, or finished: the beat rests */
+.sts-track.is-paused .sts-step.is-now .sts-step-dot,
+.sts-track.is-paused .sts-step.is-now .sts-step-line i { animation: none; }
+.sts-track.is-paused .sts-step.is-now .sts-step-dot::after { animation: none; opacity: 0; }
+.sts-step-name { font-size: 0.88rem; font-weight: 800; line-height: 1.3; color: var(--sn-ink); }
+.sts-step-when { font-size: 0.8rem; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.sts-step.is-next .sts-step-name { font-weight: 500; color: var(--sn-muted); }
+
+/* Stats: four raised tiles */
+.sts-cc .sn-rdv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 18px 30px 6px; border: 0; }
+.sts-cc .sn-rdv-stat {
+  border: 0; border-radius: 16px; padding: 16px; background: var(--neu-bg); text-align: left;
+  box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge);
+}
+.sts-cc .sn-rdv-stat-label { color: var(--sn-muted); }
+.sts-cc .sn-rdv-stat-val { color: var(--sn-ink); font-variant-numeric: tabular-nums; }
+.sts-cc .sn-rdv-stat-sub { color: var(--sn-muted); }
+
+/* Planning: the two vessel cards and the request box */
+.sts-cc .sn-rdv-initiate { padding: 26px 30px; }
+.sts-cc .sn-rdv-vessel-card {
+  background: var(--neu-bg); border: 0; border-radius: 16px; padding: 18px; color: var(--sn-muted);
+  box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge);
+}
+.sts-cc .sn-rdv-vessel-label { color: var(--sn-muted); }
+.sts-cc .sn-rdv-vessel-name { color: var(--sn-ink); }
+.sts-cc .sn-rdv-vs { color: var(--sn-muted); }
+.sts-cc .sn-request-box { background: var(--neu-bg); color: var(--sn-ink); border: 0; border-radius: 14px; box-shadow: var(--neu-press), inset 4px 0 0 var(--track-c); }
+.sts-cc .sn-request-box strong { color: var(--sn-ink); }
+
+/* Under way: each vessel a raised row with a pressed progress groove */
+.sts-cc .sn-transit-legs { gap: 12px; padding: 18px 30px 4px; }
+.sts-cc .sn-transit-row { border: 0; border-radius: 16px; padding: 16px 18px; background: var(--neu-bg); box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge); }
+.sts-cc .sn-transit-name, .sts-cc .sn-transit-left { color: var(--sn-ink); }
+.sts-cc .sn-transit-meta, .sts-cc .sn-transit-left small, .sts-cc .sn-transit-note { color: var(--sn-muted); }
+.sts-cc .sn-transit-bar { height: 6px; background: var(--neu-bg); box-shadow: var(--neu-groove); }
+.sts-cc .sn-transit-actions { padding: 14px 30px 26px; }
+.sts-cc .sts-ty-wrap { padding: 0 30px 8px; }
+.sts-cc .sts-ty { background: var(--neu-bg); border: 0; border-radius: 18px; box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge); }
+.sts-cc .sts-ty-zone { background: var(--neu-bg); border: 0; box-shadow: var(--neu-press); }
+.sts-cc .sts-seg span { background: var(--neu-bg); border-color: var(--neu-edge); box-shadow: var(--neu-raise-sm); }
+
+/* Alerts keep their strong colours; they only lift slightly off the surface */
+.sts-cc .sn-storm-banner, .sts-cc .sn-hold-banner { margin: 18px 30px 0; border-radius: 16px; box-shadow: var(--neu-raise-sm); }
+.sn-rdv-panel.sts-cc .sn-admin-ctl { margin: 18px 30px 0; border: 0; border-radius: 16px; background: var(--neu-bg); box-shadow: var(--neu-press), inset 0 0 0 1px var(--neu-edge); }
+.sts-cc .sn-admin-ctl-label strong { color: var(--sn-ink); }
+.sts-cc .sn-admin-ctl-label { color: var(--sn-muted); }
+.sts-cc .sn-rdv-complete { margin: 18px 30px; border-radius: 18px; background: var(--neu-bg); box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge); }
+.sts-cc .sts-log { margin: 0 30px 26px; border: 0; border-radius: 16px; background: var(--neu-bg); box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge); }
+
+/* Header: the stage on the left, its clock on the right */
+.sts-stage-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 28px; align-items: center; }
+.sts-stage-id { display: flex; gap: 18px; align-items: flex-start; min-width: 0; }
+.sts-stage-icon {
+  width: 58px; height: 58px; flex-shrink: 0; display: grid; place-items: center; border-radius: 18px;
+  background: var(--neu-bg); box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge);
+  color: color-mix(in srgb, var(--stage-c) 72%, var(--sn-ink));
+}
+.sts-stage-icon .sn-icon { stroke-width: 1.9; }
+.sts-stage .sn-rdv-check-by { display: flex; align-items: center; gap: 4px; }
+.sts-stage .sn-rdv-check-by .sn-icon { stroke-width: 2.6; }
+/* Complete state: the same tile, with a check */
+.sts-cc .sn-rdv-complete { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; }
+.sts-complete-icon { color: var(--sn-ok); margin-bottom: 4px; }
+.sts-complete-title { font-size: 1.15rem; font-weight: 800; color: var(--sn-ink); }
+.sts-complete-sub { font-size: 0.9rem; color: var(--sn-muted); }
+.sts-stage-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sn-muted);
+}
+.sts-stage-eyebrow::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--stage-c); }
+.sts-stage .sts-stage-name { margin: 6px 0; font-size: 1.6rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: var(--sn-ink); }
+.sts-stage .sts-stage-desc { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--sn-muted); max-width: 60ch; }
+
+/* Stage clock, in hours and minutes; the bar is a thin solid line in a shallow groove */
+.sts-timer {
+  padding: 18px 20px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--neu-bg); box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge);
+}
+.sts-timer-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sts-timer-label { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sn-muted); }
+.sts-timer-left {
+  font-size: 0.78rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; font-variant-numeric: tabular-nums;
+  background: var(--neu-bg); box-shadow: var(--neu-groove); color: var(--sn-ink);
+}
+.sts-timer-left:empty { display: none; }
+.sts-timer-value { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sts-timer-value strong { font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.sts-timer-value .sts-timer-unit { font-size: 1rem; font-weight: 700; color: var(--sn-ink); margin-right: 6px; }
+.sts-timer-value span { font-size: 0.85rem; color: var(--sn-muted); }
+.sts-stage .sts-timebar { position: relative; height: 6px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-groove); overflow: hidden; }
+.sts-stage .sts-timebar .sn-rdv-progress-fill { height: 100%; border-radius: 999px; background: var(--stage-c); transition: width 1s linear; }
+.sts-timer.is-near .sts-timer-left { color: var(--sn-warn); }
+.sts-timer.is-late .sts-timer-left { color: var(--sn-bad); }
+.sts-timer.is-late .sn-rdv-progress-fill { background: var(--sn-bad); }
+.sts-timer.is-paused { opacity: 0.85; }
+
+/* Checklist: the full width; an open item is raised (press it), a ticked one is pressed in */
+.sts-stage .sts-cl { max-width: none; min-width: 0; flex-shrink: 1; }
+.sts-stage .sts-cl .sn-rdv-checklist-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; color: var(--sn-ink); }
+.sts-stage .sn-cl-count { display: inline-flex; align-items: center; gap: 10px; }
+.sts-cl-meter { width: 96px; height: 6px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-groove); overflow: hidden; display: inline-block; }
+.sts-cl-meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--sn-ok); transition: width 0.5s var(--sn-ease, ease); }
+.sts-cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.sts-stage .sts-cl .sn-rdv-check-item {
+  display: flex; align-items: center; gap: 14px; margin: 0; min-height: 62px; padding: 14px 18px; border-radius: 16px;
+  border: 0; background: var(--neu-bg); color: var(--sn-ink); font-size: 0.95rem; line-height: 1.4;
+  box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge);
+  cursor: pointer; transition: box-shadow 0.25s var(--sn-ease, ease), transform 0.2s var(--sn-ease, ease);
+}
+.sts-stage .sts-cl .sn-rdv-check-item:last-child { border-bottom: 0; }
+.sts-stage .sts-cl .sn-rdv-check-item input[type=checkbox] { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--sn-ok); cursor: inherit; }
+.sts-stage .sts-cl .sn-rdv-check-item:not(:has(input:disabled)):not(:has(input:checked)):hover { box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge); transform: translateY(-1px); }
+.sts-stage .sts-cl .sn-rdv-check-item:has(input:focus-visible) { outline: 2px solid var(--sn-accent); outline-offset: 3px; }
+.sts-stage .sts-cl .sn-rdv-check-item:has(input:checked) { box-shadow: var(--neu-press), inset 3px 0 0 var(--sn-ok); color: var(--sn-ink); }
+.sts-stage .sts-cl .sn-rdv-check-item:has(input:checked) span { text-decoration: none; opacity: 1; }
+.sts-stage .sts-cl .sn-rdv-check-item:has(input:disabled) { cursor: default; }
+.sts-stage .sn-rdv-check-by { color: var(--sn-ok); font-size: 0.76rem; font-weight: 700; margin-top: 3px; }
+.sn-rdv-check-item.just-ticked { animation: sts-tick 0.35s var(--sn-ease, ease); }
+@keyframes sts-tick { 50% { transform: scale(0.985); } 100% { transform: none; } }
+
+/* ── The stage gate: the critical area, raised highest and ringed by its state ── */
+.sts-dock {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 22px 28px; align-items: stretch;
+  padding: 24px; border-radius: 26px; background: var(--neu-bg);
+  box-shadow: var(--neu-raise-lg), inset 0 0 0 1px var(--neu-edge);
+  transition: box-shadow 0.4s;
+}
+.sts-dock.is-blocked { box-shadow: var(--neu-raise-lg), inset 0 0 0 2px color-mix(in srgb, var(--sn-bad) 60%, transparent); }
+.sts-dock.is-ready { box-shadow: var(--neu-raise-lg), inset 0 0 0 2px color-mix(in srgb, var(--sn-ok) 70%, transparent); }
+.sts-dock-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sts-dock-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sn-ink); }
+.sts-dock-tag .sn-icon { color: var(--sn-muted); }
+.sts-dock.is-blocked .sts-dock-tag .sn-icon { color: var(--sn-bad); }
+.sts-dock.is-ready .sts-dock-tag .sn-icon { color: var(--sn-ok); }
+.sts-dock-state {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 800;
+  background: var(--neu-bg); box-shadow: var(--neu-groove); color: var(--sn-muted);
+}
+.sts-dock-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sts-dock-state[data-state="blocked"] { color: var(--sn-bad); }
+.sts-dock-state[data-state="ready"] { color: var(--sn-ok); }
+.sts-dock.is-live .sts-dock-state[data-state="blocked"]::before,
+.sts-dock.is-live .sts-dock-state[data-state="ready"]::before { animation: sts-pulse 1.8s ease-in-out infinite; }
+@keyframes sts-pulse { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent); } }
+.sts-dock-needs { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.sts-dock-act { display: flex; min-width: 0; }
+
+/* Inputs are wells pressed into the surface */
+.sts-inputs { display: flex; flex-direction: column; gap: 12px; }
+.sts-inputs-title, .sts-open-title { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sn-muted); }
+.sts-inputs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 20px; }
+.sts-inputs .sts-field label { font-size: 0.9rem; }
+.sts-num { position: relative; max-width: 320px; }
+.sts-stage .sts-inputs .sn-input {
+  min-height: 50px; width: 100%; padding: 0 46px 0 16px; border-radius: 14px; border: 0;
+  background: var(--neu-bg); color: var(--sn-ink);
+  /* A hairline edge keeps an empty well findable on the dark surface */
+  box-shadow: var(--neu-press), inset 0 0 0 1px color-mix(in srgb, var(--sn-muted) 35%, transparent);
+  font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.sts-stage .sts-inputs .sn-input:focus { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.sts-stage .sts-inputs .sn-input.is-invalid { box-shadow: var(--neu-press), inset 0 0 0 2px var(--sn-bad); }
+.sts-stage .sts-inputs .sn-input.is-valid { box-shadow: var(--neu-press), inset 0 0 0 2px color-mix(in srgb, var(--sn-ok) 70%, transparent); }
+.sts-num-state { position: absolute; right: 14px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; transform: scale(0); transition: transform 0.3s var(--sn-ease, ease); }
+.sts-field.is-valid .sts-num-state { transform: scale(1); background: var(--sn-ok); }
+.sts-field.is-valid .sts-num-state::after { content: ''; position: absolute; left: 7px; top: 4px; width: 6px; height: 11px; border: solid #ffffff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.sts-field-msg { font-size: 0.8rem; line-height: 1.4; color: var(--sn-muted); min-height: 1.1em; }
+.sts-field.is-valid .sts-field-msg { color: var(--sn-ok); font-weight: 700; }
+.sts-field.is-invalid .sts-field-msg, .sts-field:has(.is-invalid) .sts-field-msg { color: var(--sn-bad); font-weight: 700; }
+
+/* Choices: raised chips; the chosen one is pressed in and marked */
+.sts-choice { display: flex; flex-wrap: wrap; gap: 12px; }
+.sts-choice-opt {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0;
+  background: var(--neu-bg); color: var(--sn-ink); font: inherit; font-weight: 700; cursor: pointer;
+  box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge); transition: box-shadow 0.2s, transform 0.15s;
+}
+.sts-choice-opt::before { content: ''; width: 10px; height: 10px; border-radius: 50%; box-shadow: var(--neu-groove); background: var(--neu-bg); }
+.sts-choice-opt:hover:not(:disabled):not(.is-on) { box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge); }
+.sts-choice-opt:active:not(:disabled) { transform: scale(0.97); }
+.sts-choice-opt:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 3px; }
+.sts-choice-opt.is-on { box-shadow: var(--neu-press), inset 0 0 0 2px color-mix(in srgb, var(--sn-ok) 70%, transparent); font-weight: 800; }
+.sts-choice-opt.is-on::before { background: var(--sn-ok); box-shadow: none; }
+.sts-choice-opt:disabled { cursor: default; opacity: 0.75; }
+.sts-visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; }
+
+/* What is still open: pressed wells with a coloured edge; "Show me" is a raised key */
+.sts-open { display: flex; flex-direction: column; gap: 12px; }
+.sts-gate-tip { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sts-open-item {
+  display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 14px; background: var(--neu-bg);
+  box-shadow: var(--neu-press), inset 3px 0 0 var(--sn-bad); font-size: 0.92rem; line-height: 1.45;
+  animation: sts-in 0.3s var(--sn-ease, ease) both;
+}
+.sts-open-item > span { min-width: 0; overflow-wrap: anywhere; }
+.sts-open-item.is-ok { box-shadow: var(--neu-press), inset 3px 0 0 var(--sn-ok); font-weight: 700; }
+.sts-open-item.is-ok .sn-icon { color: var(--sn-ok); flex-shrink: 0; }
+.sts-open-item.is-checking, .sts-open-item.is-in_transit, .sts-open-item.is-role { box-shadow: var(--neu-press), inset 3px 0 0 var(--sn-muted); color: var(--sn-muted); }
+.sts-open-item.is-weather { box-shadow: var(--neu-press), inset 3px 0 0 var(--sn-warn); }
+.sts-open-go {
+  margin-left: auto; flex-shrink: 0; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 0;
+  background: var(--neu-bg); color: var(--sn-ink); font: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer;
+  box-shadow: var(--neu-raise-sm), inset 0 0 0 1px var(--neu-edge); transition: box-shadow 0.2s, transform 0.15s;
+}
+.sts-open-go:hover { box-shadow: var(--neu-raise), inset 0 0 0 1px var(--neu-edge); }
+.sts-open-go:active { box-shadow: var(--neu-press); transform: scale(0.97); }
+.sts-open-go:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 3px; }
+.sts-open-note { margin: 0; font-size: 0.84rem; color: var(--sn-muted); line-height: 1.5; }
+@keyframes sts-in { from { opacity: 0; transform: translateY(4px); } }
+.sts-flash { animation: sts-flash 1.4s var(--sn-ease, ease); }
+@keyframes sts-flash { 0%, 30% { outline: 3px solid var(--sn-accent); outline-offset: 3px; } 100% { outline: 3px solid transparent; outline-offset: 3px; } }
+
+/* ── The Advance button: room to breathe, a five-stage track and the reason inside it ── */
+.sts-dock .sn-btn.sts-advance,
+.sts-dock .sts-advance-view {
+  width: 100%; min-height: 100%; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 18px;
+  padding: 24px 26px; border-radius: 22px; border: 0; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal;
+  transition: transform 0.25s var(--sn-ease, ease), box-shadow 0.3s, background 0.3s, color 0.3s;
+}
+/* Ready: the main action stands out of the surface in the theme's primary colour */
+.sts-dock .sn-btn.sts-advance:not(:disabled) { box-shadow: var(--neu-raise); }
+.sts-advance-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.sts-advance-label { font-size: 1.25rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+.sts-advance-go {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, transparent); transition: transform 0.3s var(--sn-ease, ease), background 0.3s, box-shadow 0.3s;
+}
+.sts-flip { transform: scaleX(-1); }
+.sts-advance-reason { display: flex; align-items: center; gap: 10px; font-size: 0.94rem; font-weight: 700; line-height: 1.35; }
+.sts-reason-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); }
+.sts-advance-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.sts-seg-bar { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.sts-seg-bar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: currentColor; transition: width 0.8s var(--sn-ease, ease); }
+.sts-seg-bar.is-done i { width: 100% !important; }
+.sts-advance-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.86rem; font-weight: 600; }
+.sts-advance-stage { opacity: 0.85; }
+.sts-advance-pct { font-variant-numeric: tabular-nums; opacity: 0.9; }
+.sts-advance-pct b { font-size: 1.7rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; opacity: 1; margin-right: 1px; }
+
+.sts-dock .sn-btn.sts-advance.is-ready:not(:disabled) { animation: sts-breathe 2.8s ease-in-out infinite; }
+.sts-dock .sn-btn.sts-advance.is-ready .sts-reason-icon { background: var(--sn-ok); color: #ffffff; }
+.sts-dock .sn-btn.sts-advance:not(:disabled):hover { transform: translateY(-2px); box-shadow: var(--neu-raise-lg); }
+.sts-dock .sn-btn.sts-advance:not(:disabled):hover .sts-advance-go { transform: translateX(4px); background: color-mix(in srgb, currentColor 22%, transparent); }
+.sts-dock .sn-btn.sts-advance:not(:disabled):active { transform: translateY(1px) scale(0.99); box-shadow: var(--neu-raise-sm); }
+.sts-dock .sn-btn.sts-advance:focus-visible { outline: 3px solid var(--sn-accent); outline-offset: 4px; }
+.sts-dock .sn-btn.sts-advance.just-ready { animation: sts-pop 0.5s var(--sn-ease, ease), sts-breathe 2.8s ease-in-out 0.5s infinite; }
+.sts-dock .sn-btn.sts-advance.is-busy { cursor: progress; }
+.sts-dock .sn-btn.sts-advance.is-busy .sts-reason-icon .sn-icon { animation: sts-spin 1s linear infinite; }
+@keyframes sts-breathe {
+  0%, 100% { box-shadow: var(--neu-raise), 0 0 0 0 color-mix(in srgb, var(--sn-ok) 30%, transparent); }
+  50% { box-shadow: var(--neu-raise), 0 0 0 5px color-mix(in srgb, var(--sn-ok) 0%, transparent); }
+}
+@keyframes sts-pop { 40% { transform: scale(1.03); } 100% { transform: none; } }
+@keyframes sts-spin { to { transform: rotate(360deg); } }
+
+/* Not ready yet: the button sits pressed into the surface, fully legible, its reason in the alarm colour */
+.sts-dock .sn-btn.sts-advance:disabled,
+.sts-dock .sts-advance-view {
+  opacity: 1; filter: none; transform: none; cursor: not-allowed;
+  background: var(--neu-bg); color: var(--sn-ink); box-shadow: var(--neu-press);
+}
+.sts-dock .sts-advance-view { cursor: default; }
+.sts-dock .sn-btn.sts-advance:disabled .sts-advance-go { background: var(--neu-bg); box-shadow: var(--neu-raise-sm); color: var(--sn-muted); }
+.sts-dock .sn-btn.sts-advance:disabled .sts-advance-reason[data-state="blocked"] { color: var(--sn-bad); }
+.sts-dock .sn-btn.sts-advance:disabled .sts-seg-bar,
+.sts-dock .sts-advance-view .sts-seg-bar { background: var(--neu-bg); box-shadow: var(--neu-groove); }
+.sts-dock .sn-btn.sts-advance:disabled .sts-seg-bar i,
+.sts-dock .sts-advance-view .sts-seg-bar i { background: var(--stage-c); }
+.sts-dock .sn-btn.sts-advance:disabled .sts-seg-bar.is-done i,
+.sts-dock .sts-advance-view .sts-seg-bar.is-done i { background: var(--sn-ok); }
+.sts-dock .sn-btn.sts-advance:disabled .sts-advance-pct b { color: var(--sn-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sts-stage *, .sts-stage *::before, .sts-stage *::after,
+  .sts-track *, .sts-track *::before, .sts-track *::after { animation: none !important; transition: none !important; }
+}
+/* High-contrast mode: shadows vanish, so draw real edges */
+@media (forced-colors: active) {
+  .sts-stage .sts-cl .sn-rdv-check-item, .sts-dock, .sts-timer, .sts-open-item, .sts-choice-opt, .sts-open-go,
+  .sts-stage .sts-inputs .sn-input, .sts-dock .sn-btn.sts-advance, .sts-track, .sts-cc .sn-rdv-stat,
+  .sts-cc .sn-rdv-vessel-card, .sts-cc .sn-transit-row, .sts-cc .sts-ty, .sts-step-line { border: 1px solid CanvasText; }
+  .sts-step-dot, .sts-step-line i { forced-color-adjust: none; background: Highlight; }
+  .sts-step.is-next .sts-step-dot { background: GrayText; }
+}
+
+/* ── Stage records ────────────────────────────────────────────────────────── */
+.sts-log { margin: 0 24px 20px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--sn-line); background: var(--sn-sunken); color: var(--sn-ink); }
+.sts-log summary { cursor: pointer; font-weight: 800; display: flex; justify-content: space-between; gap: 12px; min-height: 32px; align-items: center; }
+.sts-log summary span { font-weight: 600; font-size: 0.82rem; color: var(--sn-muted); }
+.sts-log ol { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.sts-log li { display: flex; flex-direction: column; gap: 2px; }
+.sts-log-meta, .sts-log-out { font-size: 0.8rem; color: var(--sn-muted); overflow-wrap: anywhere; }
+.sts-log-out b { color: var(--sn-ink); font-variant-numeric: tabular-nums; }
+
+/* ── Smaller screens: stack, keep the button right under what it needs ── */
+@media (max-width: 960px) {
+  .sts-stage-head { grid-template-columns: 1fr; }
+  .sts-dock { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .sts-seg { grid-template-columns: 1fr; }
+  .sts-ty-grid { grid-template-columns: 1fr; }
+  .sts-ty-wrap { padding: 0 16px 8px; }
+  .sts-log { margin: 0 16px 16px; }
+  .sn-rdv-phase-body.sts-stage { padding: 22px 16px; gap: 24px; }
+  .sts-dock { padding: 18px; border-radius: 20px; }
+  .sts-stage .sts-stage-name { font-size: 1.35rem; }
+  .sts-stage-icon { width: 48px; height: 48px; font-size: 1.4rem; border-radius: 15px; }
+  .sts-dock .sn-btn.sts-advance, .sts-dock .sts-advance-view { padding: 20px; }
+  /* Shadows shrink with the layout so they do not crowd the narrow screen */
+  .sn-rdv-panel.sts-cc { --neu-raise-lg: -3px -3px 7px var(--neu-hi), 4px 4px 9px var(--neu-lo); }
+  .sts-cc .sn-rdv-header { padding: 16px; }
+  .sts-track { margin: 18px 16px 4px; padding: 20px 18px; }
+  .sts-track-head { grid-template-columns: 1fr; }
+  .sts-track-status { font-size: 1.2rem; }
+  /* Milestones run down the page: dot and line on the left, label and date beside them */
+  .sts-track-steps { grid-template-columns: 1fr; gap: 0; }
+  .sts-step { padding: 0 0 18px 30px; align-items: flex-start; text-align: left; }
+  .sts-step:last-child { padding-bottom: 0; }
+  .sts-step-dot { top: 2px; left: 0; }
+  .sts-step-line { top: 10px; bottom: -10px; left: 5px; right: auto; width: 6px; height: auto; }
+  .sts-step-line i { width: 100% !important; height: 0; }
+  .sts-step.is-done .sts-step-line i { height: 100%; }
+  .sts-cc .sn-rdv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 16px 4px; gap: 12px; }
+  .sts-cc .sn-rdv-initiate { padding: 20px 16px; }
+  .sts-cc .sn-transit-legs { padding: 16px 16px 4px; }
+  .sts-cc .sn-transit-actions { padding: 12px 16px 20px; }
+  .sts-cc .sts-ty-wrap { padding: 0 16px 8px; }
+  .sts-cc .sn-storm-banner, .sts-cc .sn-hold-banner, .sn-rdv-panel.sts-cc .sn-admin-ctl { margin: 16px 16px 0; }
+  .sts-cc .sts-log { margin: 0 16px 20px; }
+}
+@media (max-width: 560px) {
+  .sts-open-item { flex-wrap: wrap; }
+  .sts-open-item > span { flex: 1 1 100%; }
+  .sts-open-go { margin-left: 0; }
+}
+
+/* Typhoons from an advisory: the margin rule, where each ship and the meeting point stand, and a new-advisory form */
+.sts-ty-adv { align-items: flex-start; }
+.sts-ty-adv .sts-ty-ring { margin-top: 2px; }
+.sts-ty-zone-text .sts-ty-rule { color: var(--sn-ink); font-weight: 600; }
+.sts-ty-rel { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; font-size: 0.8rem; color: var(--sn-muted); }
+.sts-ty-rel li { padding-left: 10px; border-left: 3px solid var(--sn-line); overflow-wrap: anywhere; }
+.sts-ty-rel li b { color: var(--sn-ink); font-weight: 700; margin-right: 4px; }
+.sts-ty-rel li.is-warn { border-left-color: var(--sn-warn); }
+.sts-ty-rel li.is-bad { border-left-color: var(--sn-bad); color: var(--sn-ink); }
+.sts-ty-rel em { font-style: normal; color: var(--sn-warn); font-weight: 600; }
+.sts-ty-update { margin-top: 6px; }
+.sts-ty-update summary { cursor: pointer; width: fit-content; font-size: 0.82rem; font-weight: 700; color: var(--sn-accent-ink); }
+.sts-ty-update summary:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 4px; }
+.sts-ty-update[open] summary { margin-bottom: 10px; }
+.sts-ty-preview { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--sn-bad) 9%, transparent); font-size: 0.84rem; font-weight: 600; color: var(--sn-ink); }
+.sts-ty-preview:empty { display: none; }

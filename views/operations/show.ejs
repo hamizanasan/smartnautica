@@ -1,0 +1,1093 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title">STS Operation #<%= op.id %></div>
+      <div class="sn-page-sub" style="display:flex;align-items:center;gap:8px">
+        <span><%= op.initiator_name %> ↔ <%= op.partner_name || 'TBD' %></span>
+        <span style="color:#334155">·</span>
+        <span class="sn-badge sn-badge-<%= op.status %>"><%= label.operation(op.status, op.paused_at) %></span>
+      </div>
+    </div>
+    <div style="display:flex;gap:0.75rem">
+      <a href="/operations" class="sn-btn sn-btn-ghost">← Operations</a>
+      <% if (canCommand && op.paused_at == null) { %>
+        <% if (op.status === 'pending' && op.rdv_phase !== 'pre_approach' && !awaitingPartner) { %>
+          <form method="POST" action="/operations/<%= op.id %>/status" class="status-form" data-next="active">
+            <input type="hidden" name="status" value="active">
+            <button class="sn-btn sn-btn-teal" type="submit">Start Operation</button>
+          </form>
+        <% } %>
+        <%# A rendezvous in progress completes through its stage gate (Departure), not from here %>
+        <% if (op.status === 'active' && ['pre_approach','approach','mooring','transfer','departure'].indexOf(op.rdv_phase) === -1) { %>
+          <form method="POST" action="/operations/<%= op.id %>/status" class="status-form" data-next="completed" style="display:inline">
+            <input type="hidden" name="status" value="completed">
+            <button class="sn-btn sn-btn-primary" type="submit">Mark Completed</button>
+          </form>
+        <% } %>
+        <% if (op.status === 'pending' || op.status === 'active' || op.status === 'suspended') { %>
+          <form method="POST" action="/operations/<%= op.id %>/status" style="display:inline"
+            onsubmit="return confirm('Cancel STS operation #<%= op.id %>? Both vessels are released and the other master is notified.')">
+            <input type="hidden" name="status" value="cancelled">
+            <button class="sn-btn sn-btn-ghost" type="submit">Cancel Operation</button>
+          </form>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-4">
+    <div>
+      <div class="sn-card mb-3">
+        <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">Operation Details</div>
+        <div style="display:flex;flex-direction:column;gap:0;font-size:1rem">
+          <% const details = [
+            ['Initiating Vessel', op.initiator_name],
+            ['Partner Vessel', op.partner_name || 'Not assigned'],
+            ['Vessel Type', op.initiator_type],
+            ['Location', op.location_name || 'Custom position'],
+            ['Cargo Type', op.cargo_type],
+            ['Cargo Volume', op.cargo_volume_mt ? op.cargo_volume_mt.toLocaleString() + ' MT' : null],
+            ['Start Time', op.start_time ? fmt.dateTime(op.start_time) : null],
+            ['End Time', op.end_time ? fmt.dateTime(op.end_time) : null],
+            ['Created', fmt.dateTime(op.created_at)],
+          ] %>
+          <% details.forEach(([label, val]) => { %>
+            <% if (val) { %>
+              <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(14,165,233,0.07)">
+                <span style="color:#64748b"><%= label %></span>
+                <span style="color:white;font-weight:500;text-align:right;max-width:60%"><%= val %></span>
+              </div>
+            <% } %>
+          <% }) %>
+        </div>
+        <% if (op.notes) { %>
+          <div style="margin-top:16px;padding:16px;background:rgba(14,165,233,0.06);border-radius:6px;font-size:1rem;color:#94a3b8">
+            <span style="color:#64748b;font-weight:600">Notes: </span><%= op.notes %>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Sea routes from the A* planner -->
+      <% if (legs.length) { %>
+        <% var _wx = legs[0].weather_conditions ? JSON.parse(legs[0].weather_conditions) : {}; %>
+        <% var _jit = legs.reduce(function(s, l){ return s + (l.jit_fuel_saved_kg || 0); }, 0); %>
+        <div class="sn-card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+            <div class="sn-card-title" style="font-weight:600;color:white">Sea Routes (A* pathfinding)</div>
+            <span style="font-size:0.75rem;color:#94a3b8">Weather risk: <%= _wx.source === 'live' ? 'live Open-Meteo data' : 'seasonal simulation' %></span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="sn-route-table">
+              <thead><tr><th>Vessel</th><th>Route</th><th>Sea route</th><th>Straight line</th><th>Sea time</th><th>Max risk</th></tr></thead>
+              <tbody>
+                <% legs.forEach(function(l) { %>
+                  <tr>
+                    <td><%= l.vessel_name %></td>
+                    <td><span class="sn-route-kind sn-route-kind-<%= l.route_kind %>"><%= l.route_kind %></span></td>
+                    <td><strong><%= (+l.optimized_distance_nm).toFixed(1) %> NM</strong></td>
+                    <td><%= (+l.original_distance_nm).toFixed(1) %> NM</td>
+                    <td><%= (+l.estimated_travel_hours).toFixed(1) %> h at <%= l.speed_kn %> kn</td>
+                    <td><%= Math.round((l.max_risk || 0) * 100) %>%</td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+          <% legs.filter(function(l){ return l.hazard_note; }).forEach(function(l) { %>
+            <div style="margin-top:8px;font-size:0.875rem;color:#fca5a5"><strong><%= l.vessel_name %>:</strong> <%= l.hazard_note %></div>
+          <% }); %>
+          <% if (_jit > 0) { %>
+            <div style="margin-top:8px;font-size:0.875rem;color:#86efac">Just-in-time arrival: the earlier vessel slows down instead of waiting at the rendezvous, saving about <%= Math.round(_jit).toLocaleString('en-US') %> kg of fuel.</div>
+          <% } %>
+          <div style="margin-top:16px;font-size:0.75rem;color:#64748b;line-height:1.6">
+            Land is impassable: routes run on a 1.5 NM sea grid built from Natural Earth coastlines. Wind and wave risk add cost.
+            Typhoon exclusion zones are a hard limit: every point of both routes is checked to lie outside them. The straight line is shown only for reference.
+          </div>
+        </div>
+      <% } %>
+    </div>
+
+    <div>
+      <div class="sn-card" style="padding:1rem;margin-bottom:1rem">
+        <div style="font-size:0.8rem;font-weight:600;color:white;margin-bottom:0.75rem">Operation Zone — routes over the 72-hour forecast</div>
+        <div id="operationMap" class="sn-wx sn-wx-card" data-wx-mount data-wx-mode="op" data-wx-op="<%= op.id %>"
+          data-lat="<%= op.rendezvous_lat || 5.28 %>"
+          data-lng="<%= op.rendezvous_lng || 115.24 %>"
+          data-zoom="7"
+        ></div>
+        <script src="/js/weather-map.js"></script>
+        <div class="sn-map-legend">
+          <span><span class="sn-swatch-line" style="background:#1d4ed8"></span>Vessel A route</span>
+          <span><span class="sn-swatch-line" style="background:#c2410c"></span>Vessel B route</span>
+          <span><span class="sn-swatch-dash"></span>Original route (replaced)</span>
+          <span><span class="sn-swatch-zone" style="background:rgba(185,28,28,0.32);border-color:#7f1d1d"></span>Typhoon exclusion zone (no entry)</span>
+          <span><span class="sn-swatch-zone" style="background:transparent;border-style:dashed;border-color:#991b1b"></span>Sea-room margin</span>
+          <span><span class="sn-swatch-goal"></span>Rendezvous</span>
+        </div>
+      </div>
+
+      <div class="sn-card" id="weatherWidget">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+          <div class="sn-card-title" style="font-weight:600;color:white;font-size:1rem">Zone Weather</div>
+          <button onclick="refreshWeather()" class="sn-btn sn-btn-ghost sn-btn-sm">Refresh</button>
+        </div>
+        <div id="weatherContent" style="font-size:1rem;color:#64748b">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <%
+    var RDV_IDS = ['pre_approach','approach','mooring','transfer','departure'];
+    var RDV_LABELS = ['Pre-Approach','Approach','Mooring','Transfer','Departure'];
+    // SVG stage icons from the sprite (views/partials/icons.ejs)
+    var RDV_ICONS = ['st-pre','st-approach','st-mooring','st-transfer','st-depart'];
+    var RDV_COLORS = ['#0ea5e9','#f59e0b','#8b5cf6','#22c55e','#64748b'];
+    var RDV_DURATIONS = [60,45,30,180,20];
+    var RDV_DESCS = [
+      'Vessels navigating to rendezvous zone. VHF contact established.',
+      'Vessels within 2 NM. Speed reduced below 4 kn. Fenders deployed.',
+      'Coming alongside. Mooring lines secured. Safety systems tested.',
+      'STS cargo transfer in progress. Continuous monitoring active.',
+      'Transfer complete. Lines released. Vessels separating safely.'
+    ];
+    var RDV_CL = [
+      ['VHF channel 16 contact established with partner vessel','Working channel agreed (VHF 6 / 8 / 69)','STS plan reviewed and approved by both masters','Weather & OCIMF safety thresholds confirmed','Mooring master and crew assignments confirmed','Fenders inspection and deployment plan reviewed'],
+      ['Both vessels within 2 NM of rendezvous point','Speed reduced to below 4 knots','Fenders deployed and secured on designated side','Mooring lines flaked and ready at bow and stern','Crew stationed at mooring stations','Engine room on HALF-AHEAD standby'],
+      ['Heaving lines passed — mooring lines secured','Min. 2 headlines + 2 sternlines + 2 spring lines confirmed','Gap between vessels within OCIMF specification','Manifold alignment checked — hose connected','Emergency shutdown (ESD) link tested between vessels','Pre-transfer inspection completed and signed by both masters'],
+      ['Initial flow at 20% — no deck or manifold leaks confirmed','Flow rate increased to agreed operational rate','Ullage and quantity monitoring active (continuous)','Continuous deck watch and manifold watch maintained','Communication check conducted every 30 minutes','Approaching target volume — flow rate reduced to 20%'],
+      ['Final transfer quantity confirmed and agreed by both parties','All valves closed — hose disconnected and blanked','All mooring lines released and clear of water','Fenders retrieved and secured onboard','Safe separation distance achieved (> 0.5 NM)','STS operation log completed and countersigned by both masters']
+    ];
+    var rdvActive = op.rdv_phase && op.rdv_phase !== 'idle' && op.rdv_phase !== 'complete';
+    var rdvDone   = op.rdv_phase === 'complete';
+    var rdvIdx    = RDV_IDS.indexOf(op.rdv_phase);
+    var paused    = op.paused_at != null;
+    var isAdmin   = user.role === 'admin';
+    var canStop   = isAdmin && rdvActive && !paused && ['pending','active'].indexOf(op.status) !== -1;
+  %>
+
+  <% if (op.status !== 'cancelled') { %>
+  <div class="sn-rdv-panel sts-cc mb-4">
+
+    <div class="sn-rdv-header">
+      <span class="sts-cc-mark" aria-hidden="true"><svg class="sn-icon" width="18" height="18" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>
+      </svg></span>
+      <span class="sn-rdv-title">Rendezvous Command Center</span>
+      <%# Status pill: the same icon set and surface as the rest of the section %>
+      <% if (rdvActive) { %>
+        <span class="sts-cc-pill" data-state="<%= paused ? 'hold' : 'live' %>" style="--stage-c:<%- RDV_COLORS[rdvIdx] %>">
+          <%- icon(paused ? 'lock' : RDV_ICONS[rdvIdx], { size: 16 }) %><%= paused ? 'Stopped' : label.phase(op.rdv_phase) %>
+        </span>
+      <% } else if (rdvDone) { %>
+        <span class="sts-cc-pill" data-state="done"><%- icon('check', { size: 16 }) %>Complete</span>
+      <% } else { %>
+        <span class="sts-cc-pill" data-state="standby"><%- icon('clock', { size: 16 }) %>Standby</span>
+      <% } %>
+    </div>
+
+    <% if (rdvActive || rdvDone) {
+      // Progress tracker: status, the action the stage needs, and each stage as a milestone with its date
+      var _trLog = {}; stageLog.forEach(function(s){ _trLog[s.phase] = s; });
+      var _trWhen = function(v){ var d = fmt.toDate(v); return d && !isNaN(d) ? d.toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
+      var _trHm = function(min){ return Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); };
+      var _trTransit = op.rdv_phase === 'pre_approach' && legs.some(function(l){ return l.route_kind !== 'preview'; });
+      var _trEta = legs.reduce(function(m, l){ return Math.max(m, l.arrive_ms || 0); }, 0);
+      var _trStatus = rdvDone ? 'Rendezvous complete' : paused ? 'Stopped by admin' : _trTransit ? 'Under way to the rendezvous' : RDV_LABELS[rdvIdx] + ' in progress';
+      var _trAction = rdvDone ? ['none', 'None. Every stage is signed off.'] : paused ? ['alert', 'Hold position until the admin resumes the operation'] : _trTransit ? ['none', 'None while under way. Mooring prep starts on arrival.'] : ['wait', 'Checking the stage gate…'];
+    %>
+    <section class="sts-track<%= paused ? ' is-paused' : '' %><%= rdvDone ? ' is-done' : '' %>" aria-labelledby="trStatus">
+      <div class="sts-track-head">
+        <div class="sts-track-cell">
+          <span class="sts-track-cap">Status</span>
+          <strong class="sts-track-status" id="trStatus">
+            <span class="sts-track-status-icon" data-state="<%= rdvDone ? 'done' : paused ? 'hold' : 'live' %>" style="--stage-c:<%- RDV_COLORS[Math.max(0, rdvIdx)] %>" aria-hidden="true">
+              <%- icon(rdvDone ? 'check' : paused ? 'lock' : _trTransit ? 'route' : RDV_ICONS[rdvIdx], { size: 22 }) %>
+            </span>
+            <span><%= _trStatus %></span>
+          </strong>
+        </div>
+        <div class="sts-track-cell">
+          <span class="sts-track-cap">Action required</span>
+          <span class="sts-track-action" id="trAction" data-state="<%= _trAction[0] %>">
+            <span class="sts-track-action-icon" aria-hidden="true"><%- icon(_trAction[0] === 'none' ? 'check' : _trAction[0] === 'alert' ? 'lock' : 'clock', { size: 15 }) %></span>
+            <span class="sts-track-action-text"><%= _trAction[1] %></span>
+          </span>
+        </div>
+      </div>
+      <ol class="sts-track-steps">
+        <% RDV_IDS.forEach(function(pid, i) {
+          var st = rdvDone || i < rdvIdx ? 'done' : i === rdvIdx ? 'now' : 'next';
+          var rec = _trLog[pid];
+          var when = st === 'done' ? (rec && !rec.outputs.legacy ? 'Done ' + _trWhen(rec.completed_at) : 'Done')
+            : st === 'now' ? (_trTransit && _trEta ? 'ETA ' + _trWhen(_trEta) : op.rdv_phase_started ? 'Started ' + _trWhen(op.rdv_phase_started) : 'In progress')
+            : 'Est. ' + _trHm(RDV_DURATIONS[i]) + ' h';
+        %>
+          <li class="sts-step is-<%= st %>" style="--stage-c:<%- RDV_COLORS[i] %>"<%- st === 'now' ? ' aria-current="step"' : '' %>>
+            <span class="sts-step-line" aria-hidden="true"><i<%- st === 'now' ? ' id="trNowFill"' : '' %>></i></span>
+            <span class="sts-step-dot" aria-hidden="true"></span>
+            <span class="sts-step-name"><%= RDV_LABELS[i] %></span>
+            <span class="sts-step-when"><%= when %></span>
+            <span class="sr-only"><%= st === 'done' ? '(completed)' : st === 'now' ? '(current stage)' : '(upcoming)' %></span>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+    <% } %>
+
+    <% if (!rdvActive && !rdvDone) { %>
+    <!-- Initiate section -->
+    <div class="sn-rdv-initiate">
+      <div class="sn-rdv-vessel-row">
+        <div class="sn-rdv-vessel-card">
+          <div class="sn-rdv-vessel-label">Vessel A — Initiator</div>
+          <div class="sn-rdv-vessel-name"><%= op.initiator_name %></div>
+          <% if (op.initiator_lat && op.initiator_lng) { %>
+            <div><%= parseFloat(op.initiator_lat).toFixed(4) %>°N / <%= parseFloat(op.initiator_lng).toFixed(4) %>°E</div>
+          <% } else { %>
+            <div style="color:#ef4444">No GPS position recorded</div>
+          <% } %>
+          <div>Speed: <strong style="color:white"><%= op.initiator_speed || '12' %> kn</strong></div>
+        </div>
+        <div class="sn-rdv-vs">⟷</div>
+        <div class="sn-rdv-vessel-card">
+          <div class="sn-rdv-vessel-label">Vessel B — Partner</div>
+          <div class="sn-rdv-vessel-name"><%= op.partner_name || 'Not assigned' %></div>
+          <% if (op.partner_lat && op.partner_lng) { %>
+            <div><%= parseFloat(op.partner_lat).toFixed(4) %>°N / <%= parseFloat(op.partner_lng).toFixed(4) %>°E</div>
+          <% } else if (op.partner_name) { %>
+            <div style="color:#ef4444">No GPS position recorded</div>
+          <% } else { %>
+            <div>—</div>
+          <% } %>
+        </div>
+      </div>
+      <% if (awaitingPartner) { %>
+        <div class="sn-request-box" role="status">
+          <% if (isPartnerMaster) { %>
+            <div><strong><%= op.initiator_name %></strong> has asked your vessel <strong><%= op.partner_name %></strong> to join this ship-to-ship transfer.
+              The rendezvous sails only after you accept.</div>
+            <div class="sn-request-actions">
+              <button class="sn-btn sn-btn-primary" type="button" id="opAcceptBtn" onclick="opRespond('accept', this)">Accept request</button>
+              <button class="sn-btn sn-btn-ghost" type="button" onclick="opRespond('decline', this)">Decline</button>
+            </div>
+          <% } else { %>
+            <div>Waiting for the master of <strong><%= op.partner_name %></strong> to accept. They were notified when the operation was created; the rendezvous can sail once they accept.</div>
+          <% } %>
+        </div>
+      <% } else if (op.initiator_lat && op.partner_lat) { %>
+        <% if (op.plan_blocked_reason) { %>
+          <div class="sts-blocked" role="alert">
+            <%- icon('alert', { size: 20 }) %>
+            <div>
+              <strong>STS plan blocked: no safe route</strong>
+              <span><%= op.plan_blocked_reason %></span>
+              <span class="sts-blocked-next">Move, shrink or remove a typhoon zone, or set another meeting point, then re-check. No route that enters an exclusion zone is ever used.</span>
+            </div>
+          </div>
+        <% } %>
+        <% if (canCommand) { %>
+          <div class="sts-start-row">
+            <button class="sn-btn sn-btn-primary" id="rdvStartBtn" onclick="rdvStart(<%= op.id %>)"<%= op.plan_blocked_reason ? ' disabled aria-describedby=rdvStartWhy' : '' %>>
+              Plan Sea Routes &amp; Start Rendezvous
+              <% if (op.plan_blocked_reason) { %><span class="sts-btn-why" id="rdvStartWhy">Blocked: no route stays outside the typhoon zones</span><% } %>
+            </button>
+            <% if (op.plan_blocked_reason) { %>
+              <button class="sn-btn sn-btn-ghost" type="button" id="rdvRecheckBtn" onclick="rdvRecheck()">Re-check routes</button>
+            <% } %>
+          </div>
+          <div style="margin-top:16px;font-size:0.875rem;color:#94a3b8;line-height:1.6">
+            A* plans both vessels' routes to the rendezvous point over sea only, weighing live wind and wave risk and staying outside every typhoon exclusion zone.
+            The earlier vessel slows down so both arrive together, and the STS operation starts when they do.
+          </div>
+        <% } else { %>
+          <div style="font-size:0.82rem;color:#64748b">Only the masters of the two vessels or an admin can start the rendezvous.</div>
+        <% } %>
+        <% if (op.partner_name) { %>
+          <%- include('../partials/typhoon-panel', { stage: 'planning', canEdit: canCommand && !paused }) %>
+        <% } %>
+      <% } else { %>
+        <div style="font-size:0.82rem;color:#94a3b8">Both vessels must have GPS coordinates to calculate the rendezvous point.</div>
+      <% } %>
+    </div>
+
+    <% } else if (rdvActive) { %>
+
+    <!-- Stats row -->
+    <div class="sn-rdv-stats">
+      <div class="sn-rdv-stat">
+        <div class="sn-rdv-stat-label">Rendezvous Goal</div>
+        <div class="sn-rdv-stat-val"><%= op.rdv_calc_lat ? parseFloat(op.rdv_calc_lat).toFixed(4) : '—' %>°N</div>
+        <div class="sn-rdv-stat-sub"><%= op.rdv_calc_lng ? parseFloat(op.rdv_calc_lng).toFixed(4) : '—' %>°E</div>
+      </div>
+      <div class="sn-rdv-stat">
+        <div class="sn-rdv-stat-label">Combined Sea Route</div>
+        <div class="sn-rdv-stat-val"><%= op.rdv_dist_nm ? parseFloat(op.rdv_dist_nm).toFixed(1) : '—' %> NM</div>
+        <div class="sn-rdv-stat-sub">both vessels, land avoided</div>
+      </div>
+      <div class="sn-rdv-stat">
+        <div class="sn-rdv-stat-label">Arrival</div>
+        <div class="sn-rdv-stat-val"><%= op.rdv_eta_min ? (op.rdv_eta_min / 60).toFixed(1) : '—' %> h</div>
+        <div class="sn-rdv-stat-sub">at sea, both arrive together</div>
+      </div>
+      <div class="sn-rdv-stat">
+        <div class="sn-rdv-stat-label">Initial Hdg A / B</div>
+        <div class="sn-rdv-stat-val"><%= op.rdv_heading_a != null ? Math.round(op.rdv_heading_a) : '—' %>° / <%= op.rdv_heading_b != null ? Math.round(op.rdv_heading_b) : '—' %>°</div>
+        <div class="sn-rdv-stat-sub">first route leg</div>
+      </div>
+    </div>
+
+    <% if (paused) { %>
+    <!-- Admin hold -->
+    <div class="sn-hold-banner" role="alert">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 8.5v7M14.5 8.5v7"/></svg>
+      <div class="sn-hold-text">
+        <strong>Operation stopped by admin</strong>
+        <span>since <%= fmt.dateTime(op.paused_at) %>, during the <%= RDV_LABELS[rdvIdx] %> phase.
+        <%= isAdmin ? 'Vessels hold their positions and the phase clock is paused until you resume.' : 'Hold position. You will be notified when the admin resumes it.' %></span>
+        <span class="sn-hold-reason">Reason: <%= stop ? stop.reason : (op.pause_reason || 'No reason was recorded.') %></span>
+        <% if (stop && stop.stopped_by_name) { %><span>Stopped by <%= stop.stopped_by_name %>.</span><% } %>
+        <% if (stop && stop.masters.length) { %>
+          <ul class="sn-ack-list" aria-label="Acknowledgement by the masters">
+            <% stop.masters.forEach(function(m){ var me = m.id === user.id; %>
+              <li class="<%= m.acknowledged_at ? 'is-ack' : 'is-wait' %>">
+                <%- icon(m.acknowledged_at ? 'check' : 'clock', { size: 16 }) %>
+                <span><strong><%= me ? 'You' : (m.full_name || m.username) %></strong> · <%= m.vessel_name %></span>
+                <em><%= m.acknowledged_at ? 'Acknowledged ' + fmt.dateTime(m.acknowledged_at) : (me ? 'Waiting for your acknowledgement' : 'Not acknowledged yet') %></em>
+                <% if (me && !m.acknowledged_at) { %>
+                  <button type="button" class="sn-btn sn-btn-hold sn-btn-sm" onclick="snPollNotifications(true)">Read and acknowledge</button>
+                <% } %>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+      </div>
+      <% if (isAdmin) { %>
+        <button class="sn-btn sn-btn-hold" type="button" id="opResumeBtn" onclick="opResume()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+          Resume operation
+        </button>
+      <% } %>
+    </div>
+    <% } else if (canStop) { %>
+    <!-- Admin control -->
+    <form class="sn-admin-ctl sn-stop-form" id="opStopForm" onsubmit="opStop(event)" novalidate>
+      <div class="sn-admin-ctl-label">
+        <strong>Admin control</strong>
+        <span>Stopping holds both vessels where they are and pauses the phase. Both captains must read and acknowledge your reason before anything else.</span>
+      </div>
+      <div class="sn-stop-field">
+        <label for="opStopReason">Reason for stopping <span class="sn-req-pill">Required</span></label>
+        <div class="sn-stop-presets" role="group" aria-label="Common reasons">
+          <% ['Weather beyond the agreed STS limits', 'Port or coastal authority order', 'Safety concern reported on board',
+              'Fender, hose or mooring equipment failure', 'Documents or inspection still pending'].forEach(function(p){ %>
+            <button type="button" class="sn-preset" data-reason="<%= p %>"><%= p %></button>
+          <% }) %>
+        </div>
+        <textarea class="sn-input" id="opStopReason" rows="2" required minlength="<%= stopReasonMin %>" maxlength="<%= stopReasonMax %>"
+          placeholder="State what happened and what the masters should expect, e.g. Port authority hold until 1600 LT for a pilot boarding."
+          aria-describedby="opStopHint"></textarea>
+        <div class="sn-stop-hint" id="opStopHint" aria-live="polite">
+          <span id="opStopMsg">At least <%= stopReasonMin %> characters.</span><span id="opStopCount">0 / <%= stopReasonMax %></span>
+        </div>
+      </div>
+      <button class="sn-btn sn-btn-danger" type="submit" id="opStopBtn" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        Stop operation
+      </button>
+    </form>
+    <% } %>
+
+    <% var transit = op.rdv_phase === 'pre_approach' && legs.some(function(l){ return l.route_kind !== 'preview'; }); %>
+    <% if (transit) { %>
+    <!-- Transit to the rendezvous goal -->
+    <% if (hazards.length) { %>
+      <div class="sn-storm-banner" role="alert">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><path d="M12 3l9.5 17h-19L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>
+        <div>
+          <strong><%= hazards.map(function(h){ return h.name + ' (' + exclusionNm(h) + ' NM)'; }).join(' and ') %> active.</strong>
+          Both vessels' routes stay outside every exclusion zone; each route was checked point by point.
+          <ul>
+            <% legs.filter(function(l){ return l.hazard_note; }).forEach(function(l) { %>
+              <li><%= l.vessel_name %>: <%= l.hazard_note %></li>
+            <% }); %>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+    <div class="sn-transit-legs" id="transitLegs">
+      <div class="sn-transit-row"><span></span><div class="sn-transit-meta">Loading live positions...</div><span></span></div>
+    </div>
+    <div class="sts-ty-wrap">
+      <%- include('../partials/typhoon-panel', { stage: 'transit', canEdit: canCommand && !paused }) %>
+    </div>
+    <div class="sn-transit-actions">
+      <div class="sn-transit-note">
+        Simulated clock: 1 real minute = <%= +(timeScale / 60).toFixed(1) %> h at sea. The STS operation starts automatically when both vessels reach the rendezvous point.
+      </div>
+    </div>
+    <% } else { %>
+    <!-- Stage body: header across the top, the checklist across the full width, then the action dock
+         (inputs, what is still open, and Advance) right under the things that gate it -->
+    <% var _inputs = stageInputs[op.rdv_phase] || []; var _canEdit = canCommand && !paused; var _last = rdvIdx === RDV_IDS.length - 1;
+       // Stage times read in hours, as an STS log keeps them: h:mm
+       var _hm = function(min){ return Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0'); }; %>
+    <div class="sn-rdv-phase-body sts-stage" style="--stage-c:<%- RDV_COLORS[rdvIdx] %>">
+      <header class="sts-stage-head">
+        <div class="sts-stage-id">
+          <span class="sts-stage-icon" aria-hidden="true"><%- icon(RDV_ICONS[rdvIdx], { size: 28 }) %></span>
+          <div>
+            <span class="sts-stage-eyebrow">Stage <%= rdvIdx + 1 %> of 5</span>
+            <h3 class="sn-rdv-phase-name sts-stage-name"><%= RDV_LABELS[rdvIdx] %></h3>
+            <p class="sn-rdv-phase-desc sts-stage-desc"><%= RDV_DESCS[rdvIdx] %></p>
+          </div>
+        </div>
+        <div class="sts-timer<%= paused ? ' is-paused' : '' %>" id="rdvTimer">
+          <div class="sts-timer-top">
+            <span class="sts-timer-label"><%= paused ? 'Stage clock stopped' : 'Stage time' %></span>
+            <span class="sts-timer-left" id="rdvTimeLeft"></span>
+          </div>
+          <div class="sts-timer-value"><strong id="rdvElapsed">0:00</strong><span class="sts-timer-unit">h</span><span>of <%= _hm(RDV_DURATIONS[rdvIdx]) %> h estimated</span></div>
+          <div class="sn-rdv-progress-bar sts-timebar" role="progressbar" aria-label="Stage time against the estimate" aria-valuemin="0" aria-valuemax="100" id="rdvTimebar">
+            <div class="sn-rdv-progress-fill" id="rdvProgressFill"></div>
+          </div>
+        </div>
+      </header>
+
+      <section class="sn-rdv-checklist sts-cl" aria-labelledby="rdvClTitle">
+        <div class="sn-rdv-checklist-title">
+          <span id="rdvClTitle"><%= RDV_LABELS[rdvIdx] %> checklist <span class="sn-rdv-checklist-sub"><%= opRole === 'crew' ? 'view only: the masters tick this list' : 'shared by both masters' %></span></span>
+          <span class="sn-cl-count" aria-live="polite"><strong id="rdvClDone">0</strong> of <%= RDV_CL[rdvIdx].length %> done
+            <span class="sts-cl-meter" aria-hidden="true"><i id="rdvClMeter"></i></span></span>
+        </div>
+        <div class="sts-cl-grid">
+          <% RDV_CL[rdvIdx].forEach(function(item, i) { %>
+            <label class="sn-rdv-check-item">
+              <input type="checkbox" class="rdv-check" id="rdvCk<%= i %>" data-item="<%= i %>"
+                <%= _canEdit ? '' : 'disabled' %> onchange="rdvSaveCl(this)">
+              <span class="sn-rdv-check-body"><span class="sn-rdv-check-text"><%= item %></span><small class="sn-rdv-check-by" id="rdvBy<%= i %>"></small></span>
+            </label>
+          <% }); %>
+        </div>
+      </section>
+
+      <%# Action dock: what the stage still needs, next to the button it unlocks %>
+      <section class="sts-dock<%= _inputs.length ? '' : ' no-inputs' %>" id="rdvGate" aria-labelledby="rdvGateTag">
+        <header class="sts-dock-head">
+          <span class="sts-dock-tag" id="rdvGateTag"><%- icon('shield', { size: 16 }) %>Stage gate · <%= RDV_LABELS[rdvIdx] %></span>
+          <span class="sts-dock-state" id="rdvGateState" data-state="<%= paused ? 'blocked' : 'checking' %>"><%= paused ? 'Stopped by admin' : 'Checking…' %></span>
+        </header>
+        <div class="sts-dock-needs">
+          <%# Required stage inputs: recorded with the stage when it completes (stageGate.js) %>
+          <% if (_inputs.length) { %>
+          <div class="sts-inputs" id="rdvInputs">
+            <div class="sts-inputs-title">Stage record <span class="sn-req-pill">Required</span></div>
+            <div class="sts-inputs-grid">
+            <% _inputs.forEach(function(d){ %>
+              <div class="sts-field" data-field="<%= d.field %>">
+                <label for="si-<%= d.field %>"><%= d.label %></label>
+                <% if (d.type === 'select') { %>
+                  <div class="sts-choice" role="radiogroup" aria-label="<%= d.label %>">
+                    <% d.options.forEach(function(o){ %>
+                      <button type="button" class="sts-choice-opt" data-choice="<%= d.field %>" data-value="<%= o %>" role="radio" aria-checked="false"<%= _canEdit ? '' : ' disabled' %>><%= o %></button>
+                    <% }) %>
+                  </div>
+                  <select class="sn-select sts-visually-hidden" id="si-<%= d.field %>" data-input="<%= d.field %>" aria-describedby="si-<%= d.field %>-msg" tabindex="-1"<%= _canEdit ? '' : ' disabled' %>>
+                    <option value="">Choose…</option>
+                    <% d.options.forEach(function(o){ %><option value="<%= o %>"><%= o %></option><% }) %>
+                  </select>
+                <% } else { %>
+                  <div class="sts-num">
+                    <input class="sn-input" type="number" inputmode="decimal" id="si-<%= d.field %>" data-input="<%= d.field %>"
+                      <% if (d.min != null) { %>min="<%= d.min %>"<% } %> <% if (d.max != null) { %>max="<%= d.max %>"<% } %> step="<%= d.step || 'any' %>"
+                      aria-describedby="si-<%= d.field %>-msg"<%= _canEdit ? '' : ' disabled' %>>
+                    <span class="sts-num-state" aria-hidden="true"></span>
+                  </div>
+                <% } %>
+                <small class="sts-field-msg" id="si-<%= d.field %>-msg"></small>
+              </div>
+            <% }) %>
+            </div>
+          </div>
+          <% } %>
+          <div class="sts-open">
+            <div class="sts-open-title">Before you can advance</div>
+            <ul class="sts-gate-tip" id="rdvGateWhy" role="status" aria-live="polite">
+              <% if (paused) { %><li class="sts-open-item"><span>An admin has stopped this operation. It must be resumed before any stage can advance.</span></li><% } else { %><li class="sts-open-item is-checking"><span>Checking the stage gate…</span></li><% } %>
+            </ul>
+            <% if (rdvIdx === 1 || rdvIdx === 2) { %><p class="sts-open-note">Live weather at the rendezvous must also be inside the OCIMF limits.</p><% } %>
+          </div>
+        </div>
+
+        <div class="sts-dock-act">
+          <% if (canCommand) { %>
+          <button class="sn-btn sn-btn-primary sts-advance" id="rdvAdvanceBtn" type="button" disabled
+            aria-describedby="rdvGateWhy" onclick="rdvAdvance(<%= op.id %>)">
+            <span class="sts-advance-top">
+              <span class="sts-advance-label"><%= _last ? 'Complete the rendezvous' : 'Advance to ' + RDV_LABELS[rdvIdx + 1] %></span>
+              <span class="sts-advance-go" aria-hidden="true"><%- icon(_last ? 'check' : 'arrow-left', { size: 20, cls: _last ? '' : 'sts-flip' }) %></span>
+            </span>
+            <span class="sts-advance-reason" id="rdvAdvReason">
+              <span class="sts-reason-icon" aria-hidden="true"><%- icon(paused ? 'lock' : 'clock', { size: 15 }) %></span>
+              <span class="sts-reason-text"><%= paused ? 'Stopped by admin' : 'Checking the stage gate…' %></span>
+            </span>
+            <span class="sts-advance-track" aria-hidden="true">
+              <% for (var s = 0; s < 5; s++) { %><span class="sts-seg-bar<%= s < rdvIdx ? ' is-done' : s === rdvIdx ? ' is-now' : '' %>"><i></i></span><% } %>
+            </span>
+            <span class="sts-advance-foot">
+              <span class="sts-advance-stage">Stage <%= rdvIdx + 1 %> of 5</span>
+              <span class="sts-advance-pct"><b id="rdvAdvPct"><%= Math.round(rdvIdx / 5 * 100) %></b>% of the operation</span>
+            </span>
+          </button>
+          <% } else { %>
+          <div class="sts-advance sts-advance-view" aria-label="Operation progress">
+            <span class="sts-advance-top"><span class="sts-advance-label">The masters advance the stage</span></span>
+            <span class="sts-advance-reason" id="rdvAdvReason"><span class="sts-reason-icon" aria-hidden="true"><%- icon('eye', { size: 15 }) %></span><span class="sts-reason-text">View only</span></span>
+            <span class="sts-advance-track" aria-hidden="true">
+              <% for (var s2 = 0; s2 < 5; s2++) { %><span class="sts-seg-bar<%= s2 < rdvIdx ? ' is-done' : s2 === rdvIdx ? ' is-now' : '' %>"><i></i></span><% } %>
+            </span>
+            <span class="sts-advance-foot"><span class="sts-advance-stage">Stage <%= rdvIdx + 1 %> of 5</span><span class="sts-advance-pct"><b id="rdvAdvPct"><%= Math.round(rdvIdx / 5 * 100) %></b>% of the operation</span></span>
+          </div>
+          <% } %>
+        </div>
+      </section>
+    </div>
+    <% } %>
+
+    <% } else { %>
+    <!-- Complete state -->
+    <div class="sn-rdv-complete">
+      <span class="sts-stage-icon sts-complete-icon" aria-hidden="true"><%- icon('check', { size: 28 }) %></span>
+      <div class="sts-complete-title">Rendezvous complete</div>
+      <div class="sts-complete-sub">All 5 STS stages signed off. The operation is marked as completed.</div>
+    </div>
+    <% } %>
+
+    <%# Outputs recorded when each stage was completed %>
+    <% if (stageLog.length && (rdvActive || rdvDone)) {
+      var _labelOf = function(phase, field){ var d = (stageInputs[phase] || []).find(function(x){ return x.field === field; }); return d ? d.label : field; };
+    %>
+    <details class="sts-log"<%= rdvDone ? ' open' : '' %>>
+      <summary>Stage records <span><%= stageLog.length %> of 5 completed</span></summary>
+      <ol>
+        <% stageLog.forEach(function(s){ var o = s.outputs; %>
+          <li>
+            <strong><%= s.label %></strong>
+            <span class="sts-log-meta"><%= o.legacy ? 'Completed before stage records were kept' : o.arrived ? 'Completed on arrival of both vessels' : 'Signed off by ' + (s.completed_by || 'a master') %> · <%= fmt.dateTime(s.completed_at) %></span>
+            <% if (o.inputs && Object.keys(o.inputs).length) { %>
+              <span class="sts-log-out"><% Object.keys(o.inputs).forEach(function(k, i){ %><%= i ? ' · ' : '' %><%= _labelOf(s.phase, k) %>: <b><%= o.inputs[k].value %></b><% }) %></span>
+            <% } %>
+            <% if (o.checklist) { %><span class="sts-log-out"><%= o.checklist.length %> checklist items signed<% if (o.weather) { %> · weather <%= o.weather.level %> (<%= o.weather.wind_kn %> kn, <%= o.weather.wave_m %> m, <%= o.weather.source %>)<% } %></span><% } %>
+          </li>
+        <% }) %>
+      </ol>
+    </details>
+    <% } %>
+
+  </div>
+  <% } %>
+
+  <!-- MarineAI panel -->
+  <div class="sn-ai-panel mb-4">
+    <div class="sn-ai-header">
+      <%- include('../partials/marine-ai-mark') %>
+      <span class="sn-ai-title">MarineAI — Operation Analysis</span>
+      <span class="sn-ai-badge sn-ai-badge-offline">Waiting for weather...</span>
+    </div>
+    <div id="operationAIContent" class="sn-ai-loading">
+      <%- include('../partials/marine-ai-mark', { big: true }) %>
+      <span>Fetching zone weather before analysis...</span>
+    </div>
+  </div>
+
+  <!-- Emission record for this operation -->
+  <% if (emission) { %>
+    <div class="sn-card">
+      <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">Latest Emission Record</div>
+      <div style="display:flex;gap:32px;flex-wrap:wrap;font-size:1rem">
+        <div>
+          <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase">CO₂ Emitted</div>
+          <div style="font-size:1.25rem;font-weight:700;color:#f59e0b"><%= parseFloat(emission.adjusted_co2_kg || 0).toFixed(1) %> kg</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase">CO₂ Saved</div>
+          <div style="font-size:1.25rem;font-weight:700;color:#22c55e"><%= parseFloat(emission.co2_saved_kg || 0).toFixed(1) %> kg</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase">Fuel Consumed</div>
+          <div style="font-size:1rem;font-weight:600;color:white"><%= parseFloat(emission.fuel_consumed_kg || 0).toFixed(1) %> kg</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:#64748b;text-transform:uppercase">Operating Hours</div>
+          <div style="font-size:1rem;font-weight:600;color:white"><%= emission.operating_hours %> hrs</div>
+        </div>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="sn-card" style="text-align:center;padding:1.5rem">
+      <div style="color:#475569;font-size:0.875rem;margin-bottom:0.75rem">No emission records for this operation</div>
+      <a href="/emissions?operation=<%= op.id %>" class="sn-btn sn-btn-teal sn-btn-sm">Calculate Emissions</a>
+    </div>
+  <% } %>
+</div>
+
+<script>
+// Base operation data — no weather fields yet
+var _opBase = {
+  op_id:         '<%= op.id %>',
+  status:        '<%= op.status %>',
+  initiator_name:'<%= op.initiator_name.replace(/'/g,"") %>',
+  partner_name:  '<%= (op.partner_name || "TBD").replace(/'/g,"") %>',
+  vessel_type:   '<%= (op.initiator_type || "Tanker").replace(/'/g,"") %>',
+  cargo_type:    '<%= (op.cargo_type || "Petroleum").replace(/'/g,"") %>',
+  location_name: '<%= (op.location_name || "Open Sea").replace(/'/g,"") %>',
+  lat:           '<%= op.rendezvous_lat || 5.28 %>',
+  lng:           '<%= op.rendezvous_lng || 115.24 %>',
+  created_at:    '<%= fmt.toDate(op.created_at).toISOString() %>',
+  route_note:    <%- JSON.stringify(routeNote).replace(/</g, '\\u003c') %>
+};
+
+// Fire AI immediately — prompt handles missing weather gracefully
+loadAIInsights('operationAIContent', 'operation', _opBase);
+
+function refreshWeather() {
+  var lat = _opBase.lat;
+  var lng = _opBase.lng;
+  fetch(`/api/weather?lat=${lat}&lng=${lng}&operation_id=<%= op.id %>`)
+    .then(r => r.json())
+    .then(w => {
+      const safe = w.safeForSTS;
+      const color = w.stormAlert ? '#ef4444' : safe ? '#22c55e' : '#f59e0b';
+      document.getElementById('weatherContent').innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px">
+          <div style="background:rgba(14,165,233,0.07);border-radius:6px;padding:8px;text-align:center">
+            <div style="font-size:0.7rem;color:#64748b">Wind Speed</div>
+            <div style="font-weight:700;color:white">${w.windSpeed} kn</div>
+          </div>
+          <div style="background:rgba(14,165,233,0.07);border-radius:6px;padding:8px;text-align:center">
+            <div style="font-size:0.7rem;color:#64748b">Wave Height</div>
+            <div style="font-weight:700;color:white">${w.waveHeight} m</div>
+          </div>
+          <div style="background:rgba(14,165,233,0.07);border-radius:6px;padding:8px;text-align:center">
+            <div style="font-size:0.7rem;color:#64748b">Visibility</div>
+            <div style="font-weight:700;color:white">${w.visibility} NM</div>
+          </div>
+          <div style="background:rgba(14,165,233,0.07);border-radius:6px;padding:8px;text-align:center">
+            <div style="font-size:0.7rem;color:#64748b">Sea State</div>
+            <div style="font-weight:700;color:white">SS ${w.seaState}</div>
+          </div>
+        </div>
+        <div style="padding:8px 12px;border-radius:6px;background:${w.stormAlert ? 'rgba(239,68,68,0.12)' : safe ? 'rgba(34,197,94,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${color};font-size:0.8rem;color:${color};font-weight:600">
+          ${w.stormAlert ? '⚠ STORM ALERT — STS not recommended' : safe ? '✓ Safe for STS operations' : '⚠ Marginal — exercise caution'}
+        </div>
+      `;
+      // Re-run AI with live weather context — replaces initial result
+      loadAIInsights('operationAIContent', 'operation', Object.assign({}, _opBase, {
+        wind_speed:   w.windSpeed,
+        wave_height:  w.waveHeight,
+        visibility:   w.visibility,
+        sea_state:    w.seaState,
+        safe_for_sts: w.safeForSTS
+      }));
+    })
+    .catch(() => {
+      document.getElementById('weatherContent').innerHTML = '<span style="color:#ef4444">Weather unavailable</span>';
+    });
+}
+// ── Rendezvous Orchestration ─────────────────────────────────────────────────
+var _rdvD = {
+  phaseStarted: <%- JSON.stringify(op.rdv_phase_started ? op.rdv_phase_started.replace(' ','T')+'Z' : '') %>,
+  pausedAt:  <%= paused ? op.paused_at : 'null' %>,
+  phaseIdx:  <%= rdvIdx %>,
+  durMs:     [60,45,30,180,20].map(function(m){return m*60000;})
+};
+
+function postRdv(opId, action) {
+  return fetch('/api/rendezvous/' + opId + '/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    .then(function(r) { return r.json().then(function(d) { if (!r.ok) throw new Error(d.error || 'Request failed'); return d; }); });
+}
+function rdvError(err, btn) {
+  snToast({ type: 'error', title: 'Could not complete the action', message: err.message });
+  if (btn) btn.disabled = false;
+}
+
+function rdvStart(opId){
+  if(!confirm('Plan sea routes for both vessels and set them under way to the rendezvous point?'))return;
+  var btn=document.getElementById('rdvStartBtn');
+  if(btn){btn.disabled=true;btn.textContent='Planning sea routes...';}
+  postRdv(opId,'start').then(function(){location.reload();})
+    .catch(function(err){
+      // A blocked plan is recorded on the operation; reload so the banner explains it in place
+      if(/^STS plan blocked/.test(err.message)){location.reload();return;}
+      if(btn)btn.textContent='Plan Sea Routes & Start Rendezvous';rdvError(err,btn);});
+}
+
+// ── Stage gate: the Advance button follows /api/rendezvous/:id/gate (stageGate.js on the server) ──
+// The button is enabled only while the server says the gate is open; the server checks again on advance,
+// so changing the page cannot move the operation on.
+var _gate = { state: null, busy: false, timer: null, shownPct: null };
+var _reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rdvIcon(name, size){ return '<svg class="sn-icon" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>'; }
+
+// The percentage counts up (or down) to its new value instead of jumping
+function rdvCountTo(el, to){
+  var from = _gate.shownPct == null ? to : _gate.shownPct;
+  _gate.shownPct = to;
+  if (_reduceMotion || from === to) { el.textContent = to; return; }
+  var t0 = performance.now(), dur = 700;
+  (function step(now){
+    var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+// Takes the master to what a reason is about: the open checklist item, the input, the weather card or the records
+function rdvGoTo(target){
+  var el = null;
+  if (!target) return;
+  if (target.type === 'checklist') el = document.getElementById('rdvCk' + target.item);
+  else if (target.type === 'input') el = document.querySelector('[data-choice="' + target.field + '"]:not([disabled])') || document.getElementById('si-' + target.field);
+  else if (target.type === 'weather') el = document.getElementById('weatherWidget');
+  else if (target.type === 'log') el = document.querySelector('.sts-log');
+  if (!el) return;
+  var box = el.closest('.sn-rdv-check-item, .sts-field, .sn-card, .sts-log') || el;
+  box.scrollIntoView({ behavior: _reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  box.classList.remove('sts-flash'); void box.offsetWidth; box.classList.add('sts-flash');
+  if (el.focus && !el.disabled) setTimeout(function(){ el.focus({ preventScroll: true }); }, _reduceMotion ? 0 : 350);
+}
+
+function rdvRenderGate(g){
+  var wasReady = _gate.state && _gate.state.can_advance;
+  _gate.state = g;
+  var btn = document.getElementById('rdvAdvanceBtn'), why = document.getElementById('rdvGateWhy');
+  var reason = document.getElementById('rdvAdvReason'), pct = document.getElementById('rdvAdvPct');
+  var dock = document.getElementById('rdvGate');
+  var first = g.reasons[0];
+
+  // Five segments, one per stage: finished stages full, the current one filled to its share of the gate
+  document.querySelectorAll('.sts-advance-track .sts-seg-bar').forEach(function(seg, i){
+    var f = i < g.stage_index ? 1 : i === g.stage_index ? g.progress.stage : 0;
+    seg.querySelector('i').style.width = Math.round(f * 100) + '%';
+    seg.classList.toggle('is-done', i < g.stage_index || (i === g.stage_index && f >= 1));
+  });
+  if (pct) rdvCountTo(pct, Math.round((g.progress.overall || 0) * 100));
+
+  if (reason) {
+    // Crew see what the stage waits for, not their own view-only status
+    var shown = g.reasons.find(function(r){ return r.code !== 'role'; }) || first;
+    var viewOnly = !btn;
+    var state = !shown ? 'check' : shown.code === 'paused' ? 'lock' : shown.code === 'role' ? 'eye' : viewOnly ? 'clock' : 'alert';
+    reason.querySelector('.sts-reason-icon').innerHTML = rdvIcon(state, 15);
+    reason.querySelector('.sts-reason-text').textContent = !shown ? 'Ready: every check has passed'
+      : shown.code === 'role' ? 'View only' : (viewOnly ? 'Waiting: ' : '') + shown.short;
+    reason.dataset.state = shown ? 'blocked' : 'ready';
+  }
+
+  // Every open condition as a row; the ones that point at something on the page take you there
+  if (why) {
+    why.textContent = '';
+    g.reasons.forEach(function(r){
+      var li = document.createElement('li');
+      li.className = 'sts-open-item is-' + r.code;
+      var text = document.createElement('span'); text.textContent = r.text; li.appendChild(text);
+      if (r.target && document.getElementById('rdvGate')) {
+        var go = document.createElement('button');
+        go.type = 'button'; go.className = 'sts-open-go';
+        go.textContent = r.target.type === 'weather' ? 'See weather' : r.target.type === 'log' ? 'See records' : 'Show me';
+        go.addEventListener('click', function(){ rdvGoTo(r.target); });
+        li.appendChild(go);
+      }
+      why.appendChild(li);
+    });
+    if (!first) {
+      var ok = document.createElement('li'); ok.className = 'sts-open-item is-ok';
+      ok.innerHTML = rdvIcon('check', 16);
+      var t = document.createElement('span');
+      t.textContent = 'All set. Checklist complete, stage record saved' + (g.weather && g.weather.required && g.weather.text ? ', weather: ' + g.weather.text.toLowerCase() : '') + '.';
+      ok.appendChild(t); why.appendChild(ok);
+    }
+  }
+  if (btn) {
+    btn.disabled = !g.can_advance || _gate.busy;
+    btn.classList.toggle('is-ready', g.can_advance);
+    btn.title = first ? first.text : (g.next === 'complete' ? 'Complete the rendezvous' : 'Advance to ' + g.next_label);
+    // A short pop the moment the last condition is met
+    if (g.can_advance && wasReady === false && !_reduceMotion) { btn.classList.remove('just-ready'); void btn.offsetWidth; btn.classList.add('just-ready'); }
+  }
+  if (dock) {
+    dock.classList.toggle('is-live', !_rdvD.pausedAt);
+    dock.classList.toggle('is-ready', g.can_advance);
+    dock.classList.toggle('is-blocked', !g.can_advance);
+  }
+  // Tracker: "Action required" names the first thing the stage needs; the current milestone's line fills with the gate
+  var act = document.getElementById('trAction'), nowFill = document.getElementById('trNowFill');
+  if (nowFill) nowFill.style.width = Math.round((g.progress.stage || 0) * 100) + '%';
+  if (act) {
+    var need = g.reasons.find(function(r){ return r.code !== 'role'; });
+    var late = document.getElementById('rdvTimer') && document.getElementById('rdvTimer').classList.contains('is-late');
+    act.dataset.state = !need ? 'ready' : need.code === 'paused' ? 'alert' : late ? 'alert' : 'due';
+    act.querySelector('.sts-track-action-icon').innerHTML = rdvIcon(!need ? 'check' : need.code === 'paused' ? 'lock' : 'alert', 15);
+    act.querySelector('.sts-track-action-text').textContent = !need ? (g.next === 'complete' ? 'Ready: complete the rendezvous' : 'Ready: advance to ' + g.next_label)
+      : need.code === 'paused' ? need.short : (late ? 'Overdue: ' : 'Due now: ') + need.short.charAt(0).toLowerCase() + need.short.slice(1);
+  }
+  // The gate's headline: how many conditions are still open, or ready
+  var gs = document.getElementById('rdvGateState');
+  if (gs) {
+    var open = g.reasons.filter(function(r){ return r.code !== 'role'; }).length;
+    gs.dataset.state = g.can_advance ? 'ready' : open ? 'blocked' : 'view';
+    gs.textContent = g.can_advance ? 'Ready to advance' : first && first.code === 'paused' ? 'Stopped by admin'
+      : open ? open + ' condition' + (open > 1 ? 's' : '') + ' open' : 'View only';
+  }
+  rdvShowCl(g.checklist.rows);
+  rdvShowInputs(g.inputs);
+}
+function rdvGateRefresh(){
+  if (_rdvD.phaseIdx < 0 || !document.getElementById('rdvGate')) return;
+  fetch('/api/rendezvous/<%= op.id %>/gate', { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(g){ if (!g) return; if (g.phase !== _clPhase) { location.reload(); return; } rdvRenderGate(g); })
+    .catch(function(){});
+}
+
+function rdvShowInputs(list){
+  (list || []).forEach(function(i){
+    var el = document.getElementById('si-' + i.field), msg = document.getElementById('si-' + i.field + '-msg');
+    if (!el) return;
+    if (document.activeElement !== el && !el.dataset.dirty) el.value = i.value || '';
+    el.classList.toggle('is-invalid', !!i.error);
+    el.classList.toggle('is-valid', i.valid);
+    var field = el.closest('.sts-field');
+    if (field) { field.classList.toggle('is-valid', i.valid); field.classList.toggle('is-invalid', !!i.error); }
+    // Choice chips mirror the hidden select
+    document.querySelectorAll('[data-choice="' + i.field + '"]').forEach(function(b){
+      var on = b.dataset.value === el.value;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if (msg && !el.dataset.dirty) msg.textContent = i.error ? i.error : i.valid ? 'Recorded by ' + i.entered_by : '';
+  });
+}
+// A choice chip sets the select behind it and saves at once
+document.querySelectorAll('[data-choice]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var sel = document.getElementById('si-' + b.dataset.choice);
+    if (!sel || sel.disabled) return;
+    sel.value = sel.value === b.dataset.value ? '' : b.dataset.value;
+    document.querySelectorAll('[data-choice="' + b.dataset.choice + '"]').forEach(function(o){
+      var on = o.dataset.value === sel.value; o.classList.toggle('is-on', on); o.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    rdvSaveInput(sel);
+  });
+  // Arrow keys move between the options of one group
+  b.addEventListener('keydown', function(e){
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var group = [].slice.call(document.querySelectorAll('[data-choice="' + b.dataset.choice + '"]'));
+    var next = group[(group.indexOf(b) + (e.key === 'ArrowRight' ? 1 : group.length - 1)) % group.length];
+    next.focus(); e.preventDefault();
+  });
+});
+function rdvSaveInput(el){
+  var msg = document.getElementById(el.id + '-msg');
+  el.dataset.dirty = '1';
+  if (msg) msg.textContent = 'Saving…';
+  fetch('/api/rendezvous/<%= op.id %>/stage-input', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phase: _clPhase, field: el.dataset.input, value: el.value }) })
+    .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Could not save'); return d; }); })
+    .then(function(g){ delete el.dataset.dirty; rdvRenderGate(g); })
+    .catch(function(err){
+      delete el.dataset.dirty;
+      el.classList.add('is-invalid'); el.classList.remove('is-valid');
+      if (msg) msg.textContent = err.message.replace(/^[^:]+:\s*/, '');
+      rdvGateRefresh();
+    });
+}
+document.querySelectorAll('[data-input]').forEach(function(el){
+  el.addEventListener('change', function(){ rdvSaveInput(el); });
+  el.addEventListener('input', function(){ el.dataset.dirty = '1'; });
+});
+
+function rdvAdvance(opId){
+  var btn = document.getElementById('rdvAdvanceBtn');
+  if (!btn || btn.disabled || !_gate.state || !_gate.state.can_advance) return;
+  _gate.busy = true; btn.disabled = true; btn.classList.add('is-busy');
+  document.querySelector('#rdvAdvReason .sts-reason-text').textContent = 'Checking the gate and recording the stage…';
+  postRdv(opId, 'advance').then(function(){ location.reload(); })
+    .catch(function(err){ _gate.busy = false; btn.classList.remove('is-busy'); snToast({ type: 'error', title: 'The stage did not advance', message: err.message }); rdvGateRefresh(); });
+}
+
+function rdvRecheck(){
+  var btn = document.getElementById('rdvRecheckBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Re-checking routes…'; }
+  postRdv(<%= op.id %>, 'recheck-plan').then(function(){ location.reload(); })
+    .catch(function(err){ if (btn) btn.textContent = 'Re-check routes'; rdvError(err, btn); });
+}
+
+// ── Admin stop / resume ──────────────────────────────────────────────────────
+var STOP_MIN=<%= stopReasonMin %>, STOP_MAX=<%= stopReasonMax %>;
+function opStopReason(){ return (document.getElementById('opStopReason').value||'').replace(/\s+/g,' ').trim(); }
+function opStopCheck(){
+  var box=document.getElementById('opStopReason'); if(!box) return false;
+  var n=opStopReason().length, ok=n>=STOP_MIN&&n<=STOP_MAX;
+  document.getElementById('opStopCount').textContent=box.value.length+' / '+STOP_MAX;
+  document.getElementById('opStopMsg').textContent=!n?'At least '+STOP_MIN+' characters.'
+    :n<STOP_MIN?(STOP_MIN-n)+' more character'+(STOP_MIN-n===1?'':'s')+' needed.':'Both masters will read this before they continue.';
+  document.getElementById('opStopHint').classList.toggle('is-ok',ok);
+  document.getElementById('opStopHint').classList.toggle('is-short',n>0&&n<STOP_MIN);
+  document.getElementById('opStopBtn').disabled=!ok;
+  return ok;
+}
+(function(){
+  var box=document.getElementById('opStopReason'); if(!box) return;
+  box.addEventListener('input',opStopCheck);
+  document.querySelectorAll('.sn-stop-presets .sn-preset').forEach(function(c){
+    c.addEventListener('click',function(){
+      // A preset starts the reason; the admin adds the detail after it
+      box.value=c.dataset.reason+': '; box.focus(); box.setSelectionRange(box.value.length,box.value.length); opStopCheck();
+    });
+  });
+})();
+function opStop(e){
+  e.preventDefault();
+  var box=document.getElementById('opStopReason'), btn=document.getElementById('opStopBtn');
+  if(!opStopCheck()){ box.classList.add('is-invalid'); box.focus(); return; }
+  box.classList.remove('is-invalid');
+  btn.disabled=true;
+  fetch('/api/rendezvous/<%= op.id %>/stop',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({reason:opStopReason().replace(/[:\s]+$/,'')})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');});})
+    .then(function(){location.reload();}).catch(function(err){rdvError(err,btn);});
+}
+function opResume(){
+  var btn=document.getElementById('opResumeBtn');
+  btn.disabled=true;
+  postRdv(<%= op.id %>,'resume').then(function(){location.reload();}).catch(function(err){rdvError(err,btn);});
+}
+
+// ── Live voyage: routes, positions and storm zones ───────────────────────────
+var _voyage = {
+  layer: null, fitted: false, phase: <%- JSON.stringify(op.rdv_phase || 'idle') %>, hazards: <%= hazards.length %>,
+  status: <%- JSON.stringify(op.status) %>, live: <%= rdvActive ? 'true' : 'false' %>
+};
+
+function simTime(realMs, scale) {
+  var h = Math.max(0, realMs) * scale / 3600000;
+  return h >= 1 ? h.toFixed(1) + ' h at sea' : Math.round(h * 60) + ' min at sea';
+}
+
+function renderTransit(snap) {
+  var el = document.getElementById('transitLegs');
+  if (!el || !snap.legs.length) return;
+  el.innerHTML = snap.legs.map(function(l) {
+    var w = l.weather || {};
+    var arrived = l.progress >= 1;
+    var jit = l.jit_fuel_saved_kg > 0
+      ? ' · slowed from ' + w.service_kn + ' kn to arrive together, saving about ' + Math.round(l.jit_fuel_saved_kg).toLocaleString('en-US') + ' kg fuel'
+      : '';
+    return '<div class="sn-transit-row">' +
+      '<span class="sn-role-chip sn-role-' + l.role + '">' + l.role + '</span>' +
+      '<div><div class="sn-transit-name">' + escHTML(l.vessel_name) + ' <span class="sn-route-kind sn-route-kind-' + l.kind + '">' + l.kind + '</span></div>' +
+      '<div class="sn-transit-meta">' + (+l.distance_nm).toFixed(1) + ' NM sea route at ' + l.speed_kn + ' kn' + jit + '</div>' +
+      '<div class="sn-transit-bar"><div class="sn-transit-fill" style="width:' + Math.round(l.progress * 100) + '%;background:' + VOYAGE_COLORS[l.role] + '"></div></div></div>' +
+      '<div class="sn-transit-left">' + (arrived ? 'Arrived' : l.remaining_nm.toFixed(1) + ' NM') +
+      '<small>' + (arrived ? 'waiting at rendezvous' : simTime(l.arrive_ms - snap.now, snap.time_scale) + ' to go') + '</small></div>' +
+      '</div>';
+  }).join('');
+}
+
+function refreshVoyage() {
+  fetch('/api/rendezvous/<%= op.id %>')
+    .then(function(r) { return r.json(); })
+    .then(function(snap) {
+      var map = window._opMap;
+      if (!map) return;
+      if (!_voyage.layer) _voyage.layer = L.layerGroup().addTo(map);
+      _voyage.layer.clearLayers();
+      drawVoyage(_voyage.layer, snap);
+      if (!_voyage.fitted) {
+        var b = voyageBounds(snap);
+        if (b) map.fitBounds(b, { padding: [32, 32], maxZoom: 10 });
+        _voyage.fitted = true;
+      }
+      renderTransit(snap);
+      // Goal reached, phase advanced, storms changed, or stopped / resumed by the admin: reload for the new state
+      if ((snap.rdv_phase || 'idle') !== _voyage.phase || snap.hazards.length !== _voyage.hazards
+          || snap.status !== _voyage.status) location.reload();
+    })
+    .catch(function() {});
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  refreshVoyage();
+  if (_voyage.live) setInterval(refreshVoyage, 3000);
+});
+
+// ── Shared checklist: stored on the server, so both masters see who ticked what ──
+var _clPhase = <%- JSON.stringify(op.rdv_phase || '') %>;
+function rdvShowCl(rows){
+  var byItem = {};
+  rows.forEach(function(r){ byItem[r.item] = r; });
+  document.querySelectorAll('.rdv-check').forEach(function(c){
+    var r = byItem[c.dataset.item], by = document.getElementById('rdvBy' + c.dataset.item);
+    if (document.activeElement !== c) c.checked = !!r;
+    if (by) by.innerHTML = r ? rdvIcon('check', 12) + escHTML(r.checked_by + ', ' + new Date(r.checked_at.replace(' ', 'T') + 'Z').toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' })) : '';
+  });
+  var done = document.getElementById('rdvClDone'), meter = document.getElementById('rdvClMeter');
+  var n = document.querySelectorAll('.rdv-check:checked').length, total = document.querySelectorAll('.rdv-check').length;
+  if (done) done.textContent = n;
+  if (meter && total) meter.style.width = Math.round(n / total * 100) + '%';
+}
+function rdvLoadCl(){
+  if (!document.querySelector('.rdv-check')) return;
+  fetch('/api/rendezvous/<%= op.id %>/checklist?phase=' + encodeURIComponent(_clPhase))
+    .then(function(r){ return r.ok ? r.json() : []; }).then(rdvShowCl).catch(function(){});
+}
+function rdvSaveCl(box){
+  box.disabled = true;
+  // Count and meter move at once; the server's answer confirms them
+  var item = box.closest('.sn-rdv-check-item');
+  if (item && box.checked && !_reduceMotion) { item.classList.remove('just-ticked'); void item.offsetWidth; item.classList.add('just-ticked'); }
+  var n = document.querySelectorAll('.rdv-check:checked').length, total = document.querySelectorAll('.rdv-check').length;
+  var done = document.getElementById('rdvClDone'), meter = document.getElementById('rdvClMeter');
+  if (done) done.textContent = n;
+  if (meter && total) meter.style.width = Math.round(n / total * 100) + '%';
+  fetch('/api/rendezvous/<%= op.id %>/checklist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phase: _clPhase, item: Number(box.dataset.item), checked: box.checked }) })
+    .then(function(r){ return r.json().then(function(d){ if (!r.ok) throw new Error(d.error || 'Could not save'); return d; }); })
+    .then(function(rows){ box.disabled = false; rdvShowCl(rows); rdvGateRefresh(); })
+    .catch(function(err){ box.checked = !box.checked; box.disabled = false; rdvError(err); });
+}
+
+// ── Partner master accepts or declines the request ──
+function opRespond(answer, btn){
+  if (answer === 'decline' && !confirm('Decline this STS request? The operation will be cancelled.')) return;
+  btn.disabled = true;
+  postRdv(<%= op.id %>, answer).then(function(){ location.reload(); }).catch(function(err){ rdvError(err, btn); });
+}
+
+(function initRdvTimer(){
+  if(_rdvD.phaseIdx<0||!_rdvD.phaseStarted)return;
+  // The gate carries the checklist too, so one poll keeps the list, the inputs and the button in step
+  if (document.getElementById('rdvGate')) { rdvGateRefresh(); if (!_rdvD.pausedAt) setInterval(rdvGateRefresh, 4000); }
+  else { rdvLoadCl(); if (!_rdvD.pausedAt) setInterval(rdvLoadCl, 5000); }
+  var el=document.getElementById('rdvElapsed'),fill=document.getElementById('rdvProgressFill');
+  var left=document.getElementById('rdvTimeLeft'),timer=document.getElementById('rdvTimer'),bar=document.getElementById('rdvTimebar');
+  var startMs=new Date(_rdvD.phaseStarted).getTime(),durMs=_rdvD.durMs[_rdvD.phaseIdx];
+  function tick(){
+    // Stopped: the clock shows the time elapsed when the admin stopped it
+    var elapsed=Math.max(0,(_rdvD.pausedAt||Date.now())-startMs);
+    // Hours and minutes (h:mm), the way stage times are logged
+    var hm=function(ms){var m=Math.floor(Math.abs(ms)/60000);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0');};
+    if(el)el.textContent=hm(elapsed);
+    var share=elapsed/durMs;
+    if(fill)fill.style.width=Math.min(100,share*100).toFixed(2)+'%';
+    if(bar)bar.setAttribute('aria-valuenow',Math.min(100,Math.round(share*100)));
+    // Time left against the estimate, or how far over it the stage has run
+    var rest=durMs-elapsed;
+    if(left)left.textContent=_rdvD.pausedAt?'Paused':rest>=60000?hm(rest)+' h left':rest>-60000?'Due now':hm(rest)+' h over';
+    if(timer){timer.classList.toggle('is-late',share>=1);timer.classList.toggle('is-near',share>=0.8&&share<1);}
+  }
+  tick();
+  if(!_rdvD.pausedAt)setInterval(tick,1000);
+})();
+
+refreshWeather();
+</script>

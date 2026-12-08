@@ -1,0 +1,253 @@
+<%#
+  Typhoons for one STS operation (operations/show). Locals: op, hazards, exclusionNm, typhoonLimits, typhoonView,
+  canEdit, stage ('planning' | 'transit'). Actions post to /api/rendezvous/:id/typhoons…; see typhoonService.js.
+  A typhoon is entered from its advisory; its exclusion area follows the safety-margin rule in typhoonMargin.js.
+%>
+<%
+  const L = typhoonLimits, RU = L.rule, IN = L.input;
+  const deg = d => String(Math.round(d)).padStart(3, '0') + '°';
+  const ruleLine = s => s.switch_h != null
+    ? `Keep ${s.fixed} NM from the centre to +${s.switch_h} h (fixed radius), then the forecast swath: ${s.end.r} NM by +${s.horizon} h.`
+    : `Keep ${s.fixed} NM from the centre for the whole ${s.horizon} h forecast: the fixed radius governs (the swath reaches only ${Math.round(s.end.swath)} NM).`;
+  const relLine = r => {
+    const where = r.semicircle === 'stationary' ? 'storm stationary'
+      : `${r.semicircle === 'dangerous' ? 'dangerous (right-hand)' : 'navigable (left-hand)'} semicircle, ${r.ahead ? 'ahead of' : 'behind'} the storm`;
+    const when = r.worst_at_h ? `at +${r.worst_at_h} h` : 'now';
+    const clear = r.inside ? `inside the exclusion area (${when})` : `clear of the exclusion area by ${r.clearance_nm} NM at closest (${when})`;
+    return `${r.distance_nm} NM from the centre · ${where} · ${clear}`;
+  };
+  const horizons = []; for (let h = IN.HORIZON.MIN; h <= IN.HORIZON.MAX; h += IN.HORIZON.STEP) horizons.push(h);
+  const advFields = (pre, v) => `
+    <div class="sts-field"><label for="${pre}Wind">Max sustained wind <small>kn</small></label>
+      <input class="sn-input" type="number" id="${pre}Wind" name="max_wind_kn" min="${IN.WIND.MIN}" max="${IN.WIND.MAX}" step="1" value="${v.wind}" required></div>
+    <div class="sts-field"><label for="${pre}R34">34-knot wind radius <small>NM, largest quadrant</small></label>
+      <input class="sn-input" type="number" id="${pre}R34" name="r34_nm" min="${IN.R34.MIN}" max="${IN.R34.MAX}" step="1" value="${v.r34}" required data-ty-r34></div>
+    <div class="sts-field"><label for="${pre}Dir">Moving towards <small>° true</small></label>
+      <input class="sn-input" type="number" id="${pre}Dir" name="motion_deg" min="0" max="359" step="1" value="${v.dir}"></div>
+    <div class="sts-field"><label for="${pre}Kn">Speed of movement <small>kn, 0 if stationary</small></label>
+      <input class="sn-input" type="number" id="${pre}Kn" name="motion_kn" min="${IN.SPEED.MIN}" max="${IN.SPEED.MAX}" step="0.5" value="${v.kn}" required></div>
+    <div class="sts-field"><label for="${pre}Hz">Forecast period to keep clear</label>
+      <select class="sn-select" id="${pre}Hz" name="horizon_h" data-ty-hz>${horizons.map(h => `<option value="${h}"${h === v.horizon ? ' selected' : ''}>${h} h</option>`).join('')}</select></div>`;
+%>
+<section class="sts-ty" id="typhoonPanel" aria-labelledby="tyTitle" data-op="<%= op.id %>"
+  data-buffer="<%= RU.BUFFER_NM %>" data-floor="<%= RU.FLOOR_NM %>" data-err="<%= RU.ERROR_NM_PER_24H %>">
+  <div class="sts-ty-head">
+    <div>
+      <h3 id="tyTitle" class="sts-ty-title"><%- icon('storm', { size: 18 }) %>Typhoons</h3>
+      <p class="sts-ty-sub">
+        Enter each typhoon from the latest advisory. Both ships' routes stay outside its exclusion area at every point. At each forecast hour the
+        larger of two boundaries governs: a <b>fixed radius</b> (34-knot wind radius + <%= RU.BUFFER_NM %> NM, never under <%= RU.FLOOR_NM %> NM) and the
+        <b>forecast swath</b> (34-knot wind radius + <%= RU.ERROR_NM_PER_24H %> NM of track error per 24 h, the 1-2-3 rule). These are real-world values and cannot be changed.
+        <%= stage === 'transit' ? 'While under way, a change that leaves no safe route is refused and the current routes are kept.' : 'If no route keeps both ships outside, the STS plan is blocked until the advisory changes.' %>
+      </p>
+    </div>
+    <% if (canEdit && hazards.length) { %>
+      <button type="button" class="sn-btn sn-btn-ghost sn-btn-sm" data-ty-clear>Clear all</button>
+    <% } %>
+  </div>
+
+  <% if (hazards.length) { %>
+    <ul class="sts-ty-list" aria-label="Active typhoons">
+      <% hazards.forEach(function(h){ var tv = typhoonView[h.id]; %>
+        <% if (tv) { var s = tv.summary; %>
+          <li class="sts-ty-zone sts-ty-adv">
+            <span class="sts-ty-ring" aria-hidden="true"></span>
+            <div class="sts-ty-zone-text">
+              <strong><%= h.name %></strong>
+              <span><%= (+h.center_lat).toFixed(2) %>°N, <%= (+h.center_lng).toFixed(2) %>°E · winds to <%= h.max_wind_kn %> kn · 34-knot radius <%= s.r34 %> NM · <%= s.moving ? 'moving ' + deg(s.dir) + ' at ' + s.kn + ' kn' : 'stationary' %> · <%= s.horizon %> h forecast</span>
+              <span class="sts-ty-rule"><%= ruleLine(s) %></span>
+              <ul class="sts-ty-rel">
+                <% tv.vessels.forEach(function(v){ %>
+                  <li class="<%= v.inside ? 'is-bad' : '' %>"><b><%= v.role %> · <%= v.name %></b> <%= relLine(v) %></li>
+                <% }) %>
+                <% if (tv.meet) { %>
+                  <li class="<%= tv.meet.inside ? 'is-bad' : tv.meet.swell_watch ? 'is-warn' : '' %>"><b>Meeting point</b> <%= relLine(tv.meet) %><% if (tv.meet.swell_watch) { %> · <em>STS swell watch: within <%= RU.SWELL_WATCH_NM %> NM of the forecast track; swell can pass the STS wave limit before the wind does</em><% } %></li>
+                <% } %>
+              </ul>
+              <% if (canEdit) { %>
+                <details class="sts-ty-update">
+                  <summary>New advisory</summary>
+                  <form class="sts-ty-grid" data-ty-advisory="<%= h.id %>" novalidate>
+                    <div class="sts-field"><label for="tyU<%= h.id %>Lat">Centre latitude <small>°N</small></label>
+                      <input class="sn-input" type="number" id="tyU<%= h.id %>Lat" name="center_lat" step="0.01" value="<%= (+h.center_lat).toFixed(2) %>" required></div>
+                    <div class="sts-field"><label for="tyU<%= h.id %>Lng">Centre longitude <small>°E</small></label>
+                      <input class="sn-input" type="number" id="tyU<%= h.id %>Lng" name="center_lng" step="0.01" value="<%= (+h.center_lng).toFixed(2) %>" required></div>
+                    <%- advFields('tyU' + h.id, { wind: h.max_wind_kn, r34: s.r34, dir: Math.round(s.dir), kn: s.kn, horizon: s.horizon }) %>
+                    <p class="sts-ty-preview sts-field-wide" data-ty-preview aria-live="polite"></p>
+                    <div class="sts-ty-actions sts-field-wide"><button type="submit" class="sn-btn sn-btn-danger sn-btn-sm">Apply advisory and re-plan</button></div>
+                  </form>
+                </details>
+              <% } %>
+            </div>
+            <% if (canEdit) { %>
+              <button type="button" class="sn-btn sn-btn-ghost sn-btn-sm" data-ty-remove="<%= h.id %>" aria-label="Remove <%= h.name %>"><%- icon('x', { size: 16 }) %></button>
+            <% } %>
+          </li>
+        <% } else { var r = exclusionNm(h); %>
+          <li class="sts-ty-zone">
+            <span class="sts-ty-ring" aria-hidden="true"></span>
+            <div class="sts-ty-zone-text">
+              <strong><%= h.name %></strong>
+              <span><%= (+h.center_lat).toFixed(3) %>°N, <%= (+h.center_lng).toFixed(3) %>°E · fixed circle (entered before advisories were used)</span>
+            </div>
+            <% if (canEdit) { %>
+              <form class="sts-ty-radius" data-ty-radius="<%= h.id %>" novalidate>
+                <label for="tyR<%= h.id %>">Radius</label>
+                <input class="sn-input" type="number" id="tyR<%= h.id %>" name="radius_nm" value="<%= r %>" min="<%= L.MIN_NM %>" max="<%= L.MAX_NM %>" step="1" required>
+                <span class="sts-unit">NM</span>
+                <button type="submit" class="sn-btn sn-btn-ghost sn-btn-sm">Apply</button>
+                <button type="button" class="sn-btn sn-btn-ghost sn-btn-sm" data-ty-remove="<%= h.id %>" aria-label="Remove <%= h.name %>"><%- icon('x', { size: 16 }) %></button>
+              </form>
+            <% } else { %>
+              <span class="sts-ty-r"><%= r %> NM</span>
+            <% } %>
+          </li>
+        <% } %>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (canEdit && hazards.length < L.maxZones) { %>
+    <form class="sts-ty-form" id="tyForm" novalidate>
+      <fieldset class="sts-seg">
+        <legend>Typhoon centre</legend>
+        <label><input type="radio" name="placement" value="on_path" checked><span>On the path <small>forces a re-route</small></span></label>
+        <label><input type="radio" name="placement" value="near_path"><span>Beside the path <small>fixed radius clears it by <%= L.nearGap %> NM now</small></span></label>
+        <label><input type="radio" name="placement" value="custom"><span>Advisory position <small>typed centre</small></span></label>
+      </fieldset>
+
+      <div class="sts-ty-grid">
+        <div class="sts-field" data-for="path">
+          <label for="tyVessel">Vessel path</label>
+          <select class="sn-select" id="tyVessel" name="vessel">
+            <option value="A">A · <%= op.initiator_name %></option>
+            <option value="B">B · <%= op.partner_name %></option>
+          </select>
+        </div>
+        <div class="sts-field" data-for="path">
+          <label for="tyFrac">Along the path <output id="tyFracOut" for="tyFrac">50%</output></label>
+          <input type="range" id="tyFrac" name="fraction" min="<%= L.fraction.MIN %>" max="<%= L.fraction.MAX %>" step="0.05" value="<%= L.fraction.DEFAULT %>">
+        </div>
+        <div class="sts-field" data-for="custom" hidden>
+          <label for="tyLat">Centre latitude <small>°N</small></label>
+          <input class="sn-input" type="number" id="tyLat" name="center_lat" step="0.01" placeholder="e.g. 6.50">
+        </div>
+        <div class="sts-field" data-for="custom" hidden>
+          <label for="tyLng">Centre longitude <small>°E</small></label>
+          <input class="sn-input" type="number" id="tyLng" name="center_lng" step="0.01" placeholder="e.g. 117.00">
+        </div>
+        <%- advFields('tyN', { wind: 85, r34: 160, dir: 270, kn: 12, horizon: IN.HORIZON.DEFAULT }) %>
+        <div class="sts-field">
+          <label for="tyName">Name <small>optional</small></label>
+          <input class="sn-input" type="text" id="tyName" name="name" maxlength="40" placeholder="Typhoon SN-xx">
+        </div>
+        <p class="sts-ty-preview sts-field-wide" data-ty-preview aria-live="polite"></p>
+      </div>
+      <div class="sts-ty-actions">
+        <button type="submit" class="sn-btn sn-btn-danger" id="tySubmit"><%- icon('storm', { size: 16 }) %>Add typhoon and re-plan both routes</button>
+        <span class="sts-ty-hint">The forecast period should last until the transfer is done: the passage plus about <%= L.transferH %> h alongside. At most <%= L.maxZones %> typhoons.</span>
+      </div>
+    </form>
+  <% } else if (!canEdit && !hazards.length) { %>
+    <p class="sts-ty-empty">No typhoons are set for this operation.</p>
+  <% } %>
+
+  <div class="sts-ty-msg" id="tyMsg" role="status" aria-live="polite" hidden></div>
+</section>
+
+<script>
+(function () {
+  var panel = document.getElementById('typhoonPanel');
+  if (!panel) return;
+  var opId = panel.dataset.op, msg = document.getElementById('tyMsg');
+  var BUF = +panel.dataset.buffer, FLOOR = +panel.dataset.floor, ERR = +panel.dataset.err;
+
+  function show(kind, text) {
+    msg.hidden = false; msg.className = 'sts-ty-msg is-' + kind; msg.textContent = text;
+    if (kind === 'error') msg.setAttribute('role', 'alert');
+  }
+  function post(path, body, btn, busyText) {
+    var label = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; if (busyText) btn.textContent = busyText; }
+    show('info', 'Re-planning both routes around the typhoons…');
+    return fetch('/api/rendezvous/' + opId + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Request failed'); return d; }); })
+      .then(function (d) { location.reload(); return d; })   // planning: a blocked plan is a result; the page shows it
+      .catch(function (err) { if (btn) { btn.disabled = false; btn.innerHTML = label; } show('error', err.message); });
+  }
+  function fields(form) {
+    var o = {};
+    form.querySelectorAll('input[name], select[name]').forEach(function (el) { if (el.type !== 'radio' || el.checked) o[el.name] = el.value; });
+    return o;
+  }
+  // The margin rule as the server applies it (typhoonMargin.js), shown while the advisory is typed
+  function preview(form) {
+    var out = form.querySelector('[data-ty-preview]'); if (!out) return;
+    var r34 = Number(form.querySelector('[data-ty-r34]').value), hz = Number(form.querySelector('[data-ty-hz]').value);
+    if (!(r34 > 0)) { out.textContent = ''; return; }
+    var fixed = Math.max(FLOOR, r34 + BUF), sw = (fixed - r34) / ERR * 24, end = Math.max(fixed, r34 + ERR * hz / 24);
+    out.textContent = sw < hz
+      ? 'Exclusion: ' + fixed + ' NM from the centre to +' + Math.round(sw * 10) / 10 + ' h (fixed radius), then the forecast swath, ' + Math.round(end) + ' NM by +' + hz + ' h.'
+      : 'Exclusion: ' + fixed + ' NM from the centre for the whole ' + hz + ' h (fixed radius governs; the swath reaches ' + Math.round(r34 + ERR * hz / 24) + ' NM).';
+  }
+  function check(form) {
+    var bad = null;
+    form.querySelectorAll('input[type="number"][required]').forEach(function (el) {
+      var v = Number(el.value), ok = el.value !== '' && v >= Number(el.min) && v <= Number(el.max);
+      el.classList.toggle('is-invalid', !ok);
+      if (!ok && !bad) bad = el;
+    });
+    if (bad) { bad.focus(); show('error', (bad.labels[0] ? bad.labels[0].textContent.trim() : 'A value') + ': enter a value from ' + bad.min + ' to ' + bad.max + '.'); return false; }
+    return true;
+  }
+  panel.querySelectorAll('[data-ty-preview]').forEach(function (out) {
+    var form = out.closest('form');
+    form.addEventListener('input', function () { preview(form); });
+    preview(form);
+  });
+
+  var form = document.getElementById('tyForm');
+  if (form) {
+    var sync = function () {
+      var p = form.querySelector('input[name="placement"]:checked').value;
+      form.querySelectorAll('[data-for="path"]').forEach(function (el) { el.hidden = p === 'custom'; });
+      form.querySelectorAll('[data-for="custom"]').forEach(function (el) { el.hidden = p !== 'custom'; });
+    };
+    form.querySelectorAll('input[name="placement"]').forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+    var frac = document.getElementById('tyFrac'), fracOut = document.getElementById('tyFracOut');
+    frac.addEventListener('input', function () { fracOut.textContent = Math.round(frac.value * 100) + '%'; });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!check(form)) return;
+      var body = fields(form);
+      if (body.placement === 'custom') {
+        if (body.center_lat === '' || body.center_lng === '') { show('error', 'Enter both the centre latitude and longitude from the advisory.'); return; }
+        delete body.vessel; delete body.fraction;
+      } else { delete body.center_lat; delete body.center_lng; }
+      post('/typhoons', body, document.getElementById('tySubmit'), 'Re-planning…');
+    });
+  }
+
+  panel.querySelectorAll('[data-ty-advisory]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!check(f)) return;
+      post('/typhoons/' + f.dataset.tyAdvisory + '/advisory', fields(f), f.querySelector('button[type="submit"]'), 'Re-planning…');
+    });
+  });
+  panel.querySelectorAll('[data-ty-radius]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = f.querySelector('input[name="radius_nm"]'), r = Number(input.value);
+      if (!(r >= Number(input.min) && r <= Number(input.max))) { input.classList.add('is-invalid'); show('error', 'The exclusion radius must be between ' + input.min + ' and ' + input.max + ' NM.'); return; }
+      post('/typhoons/' + f.dataset.tyRadius + '/radius', { radius_nm: r }, f.querySelector('button[type="submit"]'), '…');
+    });
+  });
+  panel.querySelectorAll('[data-ty-remove]').forEach(function (b) {
+    b.addEventListener('click', function () { post('/typhoons/' + b.dataset.tyRemove + '/remove', {}, b); });
+  });
+  var clear = panel.querySelector('[data-ty-clear]');
+  if (clear) clear.addEventListener('click', function () { post('/clear-weather', {}, clear, 'Clearing…'); });
+})();
+</script>

@@ -1,0 +1,213 @@
+<%
+  const tonnes = kg => (kg ? (kg / 1000) : 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const STATUS = { active: 'Active', pending: 'Pending', suspended: 'On hold', completed: 'Completed', cancelled: 'Cancelled' };
+  const VSTATUS = label.VESSEL;
+  const phaseIdx = id => phases.findIndex(p => p.id === id);
+  const phaseText = op => ['completed', 'cancelled'].includes(op.status) ? 'Ended'
+    : (!op.rdv_phase || op.rdv_phase === 'idle') ? 'Not planned' : op.rdv_phase === 'complete' ? 'Complete'
+    : (phases[phaseIdx(op.rdv_phase)] || { label: op.rdv_phase }).label;
+  const fleetTotal = fleetStatus.reduce((s, x) => s + x.n, 0) || 1;
+  const today = new Date().toLocaleDateString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const when = ms => new Date(ms).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const steps = (op) => { const at = phaseIdx(op.rdv_phase); return phases.map((p, k) => k < at ? 'is-done' : k === at ? 'is-now' : ''); };
+  const isCaptain = user.role === 'captain';
+%>
+<%# Shimmer skeletons: switched on before the cards paint, so they never flash in first (see public/js/skeleton.js) %>
+<script>(function(){var r=document.documentElement;if(document.body.dataset.motion==='reduced'||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;r.classList.add('sn-skel');setTimeout(function(){r.classList.remove('sn-skel');},6000);})();</script>
+<div class="sn-page sf-page">
+  <div class="sn-page-header" data-skel>
+    <div>
+      <div class="sf-date"><%= today %></div>
+      <h1 class="sn-page-title sn-greeting"><%= greeting %>, <%= user.firstName %></h1>
+    </div>
+    <% if (isCaptain) { %>
+      <a href="/operations/create" class="sn-btn sn-btn-primary"><%- icon('plus') %>New STS operation</a>
+    <% } %>
+  </div>
+
+  <% if (!isCaptain && !crew) { %>
+  <!-- K16: a crew member without a ship gets one clear card instead of empty tables -->
+  <section class="sf-card sf-unassigned" data-skel>
+    <span class="sf-unassigned-icon"><%- icon('anchor', { size: 30 }) %></span>
+    <div>
+      <h2>You're not on a vessel yet</h2>
+      <p>Ask your captain to add you on their vessel's page, using your username <strong>@<%= user.username %></strong>. Your ship, its STS operation and the weather around it will then show here.</p>
+    </div>
+    <button type="button" class="sn-btn sn-btn-ghost" data-copy="<%= user.username %>"><%- icon('idcard') %>Copy my username</button>
+  </section>
+  <% } %>
+
+  <% if (isCaptain) { %>
+  <!-- K7: four headline numbers in the rectangular stat cards -->
+  <div class="sn-stat-grid">
+    <div class="sn-stat" data-skel><div class="sn-stat-label">My vessels</div><div class="sn-stat-value"><%= vessels.length %></div><div class="sn-stat-sub">Registered to you</div></div>
+    <div class="sn-stat sn-stat-green" data-skel><div class="sn-stat-label">Open operations</div><div class="sn-stat-value"><%= openCount %></div><div class="sn-stat-sub">of <%= opCount %> in total</div></div>
+    <div class="sn-stat sn-stat-amber" data-skel><div class="sn-stat-label">CO₂ recorded</div><div class="sn-stat-value"><%= tonnes(emissionSummary && emissionSummary.total_co2_kg) %> t</div><div class="sn-stat-sub">All declared records</div></div>
+    <div class="sn-stat sn-stat-green" data-skel><div class="sn-stat-label">CO₂ saved</div><div class="sn-stat-value"><%= tonnes(emissionSummary && emissionSummary.total_saved_kg) %> t</div><div class="sn-stat-sub">Anti-idling, just in time</div></div>
+  </div>
+
+  <!-- K8: the captain's own ships by status -->
+  <% if (fleetStatus.length) { %>
+  <section class="sf-fleetbar" aria-label="My fleet status" data-skel>
+    <div class="sf-fleetbar-labels" aria-hidden="true"><% fleetStatus.forEach(s => { %><span style="flex-grow:<%= s.n %>"><%= s.label %></span><% }) %></div>
+    <div class="sf-fleetbar-track">
+      <% fleetStatus.forEach(s => { const pct = Math.round(s.n / fleetTotal * 100); %>
+        <a href="/vessels?status=<%= s.status %>" class="sf-seg sf-seg-<%= s.key %>" style="flex-grow:<%= s.n %>" data-label="<%= s.label %>" aria-label="<%= s.label %>: <%= s.n %> of <%= fleetTotal %> ships"><%= s.n %><%= s.n === 1 ? ' ship' : ' ships' %><% if (pct >= 12) { %> · <%= pct %>%<% } %></a>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+  <% } %>
+
+  <div class="sf-grid<%= crew ? ' sf-grid-crew' : '' %>">
+    <% if (isCaptain) { %>
+    <!-- K9: the one standout card, the next thing to do -->
+    <section class="sf-card sf-standout" aria-labelledby="nextH" data-skel>
+      <span class="sf-eyebrow">Next action</span>
+      <% if (nextAction) { %>
+        <h2 id="nextH"><%= nextAction.title %></h2>
+        <p><%= nextAction.body %></p>
+        <% if (nextAction.op) { %><span class="sf-steps" aria-hidden="true"><% steps(nextAction.op).forEach(c => { %><i class="<%= c %>"></i><% }) %></span><% } %>
+        <a href="<%= nextAction.href %>" class="sn-btn sf-btn-onstand"><%= nextAction.cta %><%- icon('arrow-up-right', { size: 18 }) %></a>
+        <% if (waiting.length) { %><small>Also waiting: <%= waiting.join(' · ') %></small><% } %>
+      <% } else { %>
+        <h2 id="nextH">Nothing waiting for you</h2>
+        <p>No request to answer, no stop to acknowledge and no checklist open. Start a new STS operation when you are ready.</p>
+      <% } %>
+    </section>
+    <% } else if (crew) { const v = crew.vessel, op = crew.op; %>
+    <!-- K13: the crew member's own ship in the one standout card -->
+    <section class="sf-card sf-standout sf-myship" aria-labelledby="shipH" data-skel data-lat="<%= v.current_lat %>" data-lng="<%= v.current_lng %>">
+      <div class="sf-myship-head">
+        <div>
+          <span class="sf-eyebrow">My vessel</span>
+          <h2 id="shipH"><%= v.name %></h2>
+          <p><%= v.vessel_type %> · <%= v.imo_number %> · <%= v.fuel_type %> · Master: <%= crew.master ? (crew.master.full_name || crew.master.username) : '—' %></p>
+        </div>
+        <%- vesselBadge(v.status) %>
+      </div>
+      <% if (op) { %>
+        <div class="sf-myship-op">
+          <div class="sf-row-between"><span><strong>STS #<%= op.id %></strong> with <%= op.partner || 'partner' %><%= op.cargo_type ? ` · ${op.cargo_type}` : '' %><%= op.cargo_volume_mt ? `, ${Number(op.cargo_volume_mt).toLocaleString('en-US')} MT` : '' %></span>
+            <span><%= op.paused_at ? 'Stopped' : phaseText(op) %><%= op.phaseIdx >= 0 ? ` · ${op.phaseIdx + 1} of ${phases.length}` : '' %></span></div>
+          <% if (op.phaseIdx >= 0) { %><span class="sf-steps" aria-hidden="true"><% steps(op).forEach(c => { %><i class="<%= c %>"></i><% }) %></span><% } %>
+          <% if (op.phase) { %><small><%= op.phase.label %> checklist: <%= op.done %> of <%= op.phase.checklist.length %> ticked by the masters (view only for crew).</small><% } %>
+        </div>
+      <% } else { %>
+        <div class="sf-myship-op"><small>No STS operation is open for this ship.</small></div>
+      <% } %>
+      <dl class="sf-myship-wx" aria-live="polite">
+        <div><dt>Wind at the ship</dt><dd id="wxWind">…</dd></div>
+        <div><dt>Waves</dt><dd id="wxWave">…</dd></div>
+        <div><dt>Sea</dt><dd id="wxSea">…</dd></div>
+      </dl>
+      <% if (op) { %><a href="/operations/<%= op.id %>" class="sn-btn sf-btn-onstand">Open STS #<%= op.id %><%- icon('arrow-up-right', { size: 18 }) %></a><% } %>
+    </section>
+
+    <!-- K14: latest events on the ship -->
+    <section class="sf-card" aria-labelledby="happH" data-skel>
+      <header class="sf-card-head"><h2 id="happH">What's happening</h2><span class="sf-muted"><%= v.name %></span></header>
+      <% if (crew.events.length) { %>
+        <ol class="sf-events">
+          <% crew.events.forEach(e => { %>
+            <li><span class="sf-ev sf-ev-<%= e.kind %>" aria-hidden="true"><%= e.kind === 'ok' ? '✓' : e.kind === 'bad' ? '!' : '+' %></span><span><strong><%= e.text %></strong><small><%= when(e.at) %></small></span></li>
+          <% }) %>
+        </ol>
+      <% } else { %>
+        <p class="sf-muted">Nothing has happened on this ship yet.</p>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if (isCaptain) { %>
+    <!-- K10: live operations with their phase -->
+    <section class="sf-card" aria-labelledby="liveH" data-skel>
+      <header class="sf-card-head"><h2 id="liveH">Live operations</h2><a href="/operations?status=active" class="sf-link">All active →</a></header>
+      <% if (liveOps.length) { %>
+        <div class="sf-live-list">
+          <% liveOps.forEach(op => { const at = phaseIdx(op.rdv_phase); %>
+            <a href="/operations/<%= op.id %>" class="sf-live">
+              <span class="sf-row-between sf-muted"><span>STS #<%= op.id %><%= op.cargo_type ? ' · ' + op.cargo_type : '' %> · <%= op.myRole.toLowerCase() %></span><span><%= phaseText(op) %><%= at >= 0 ? ` · ${at + 1} of ${phases.length}` : '' %></span></span>
+              <strong><%= op.initiator_name %> ↔ <%= op.partner_name || 'partner' %></strong>
+              <% if (at >= 0) { %><span class="sf-steps" aria-hidden="true"><% steps(op).forEach(c => { %><i class="<%= c %>"></i><% }) %></span><% } %>
+            </a>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p class="sf-muted">No operation is under way right now.</p>
+      <% } %>
+    </section>
+    <% } %>
+
+    <!-- K10: recent operations, five rows (not shown to crew without a ship: the card above says why) -->
+    <% if (isCaptain || crew) { %>
+    <section class="sf-card<%= isCaptain ? '' : ' sf-span' %>" aria-labelledby="recentH" data-skel>
+      <header class="sf-card-head"><h2 id="recentH">Recent operations</h2><a href="/operations" class="sf-link">View all<%= opCount ? ' ' + opCount : '' %> →</a></header>
+      <% if (recentOps.length) { %>
+        <div class="sf-rows">
+          <% recentOps.forEach(op => { const st = op.paused_at ? 'suspended' : op.status; %>
+            <a href="/operations/<%= op.id %>" class="sf-rowlink">
+              <span class="sf-rowmain"><span class="sf-muted">#<%= op.id %> · </span><%= op.initiator_name %> ↔ <%= op.partner_name || 'TBD' %></span>
+              <span class="sn-badge sn-badge-<%= st %>"><%= op.paused_at ? 'Stopped' : STATUS[st] || st %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p class="sf-muted">No operations yet.</p>
+      <% } %>
+    </section>
+    <% } %>
+  </div>
+
+  <% if (isCaptain && vessels.length) { %>
+  <!-- K10: my vessels, five rows, whole row opens the ship -->
+  <section class="sf-card" aria-labelledby="shipsH" data-skel>
+    <header class="sf-card-head"><h2 id="shipsH">My vessels</h2><a href="/vessels" class="sf-link">View all <%= vessels.length %> →</a></header>
+    <div class="sn-table-wrap">
+      <table class="sn-table">
+        <thead><tr><th>Vessel</th><th>IMO</th><th>Type</th><th>Fuel</th><th>Status</th></tr></thead>
+        <tbody>
+          <% vessels.slice().sort((a, b) => (a.status === 'sts_operation' ? 0 : 1) - (b.status === 'sts_operation' ? 0 : 1)).slice(0, 5).forEach(v => { %>
+            <tr class="sf-trlink" data-href="/vessels/<%= v.id %>">
+              <td><a href="/vessels/<%= v.id %>"><strong><%= v.name %></strong></a></td>
+              <td class="sf-muted"><%= v.imo_number %></td>
+              <td><%= v.vessel_type %></td>
+              <td><%= v.fuel_type %></td>
+              <td><%- vesselBadge(v.status) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <% } %>
+</div>
+
+<script src="/js/skeleton.js"></script>
+<script>
+(function () {
+  // Whole rows open their vessel (Fitts); the link inside keeps them keyboard-reachable
+  document.querySelectorAll('.sf-trlink').forEach(function (tr) {
+    tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = tr.dataset.href; });
+  });
+  var copy = document.querySelector('[data-copy]');
+  if (copy) copy.addEventListener('click', function () {
+    var t = '@' + copy.dataset.copy;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () {
+      snToast({ type: 'success', title: 'Username copied', message: t + ' is ready to paste to your captain.' });
+    }).catch(function () { snToast({ type: 'info', title: 'Your username', message: t }); });
+  });
+  // Live weather at the crew member's ship
+  var ship = document.querySelector('.sf-myship');
+  if (ship && ship.dataset.lat && ship.dataset.lng) {
+    fetch('/api/weather?lat=' + ship.dataset.lat + '&lng=' + ship.dataset.lng).then(function (r) { return r.json(); }).then(function (w) {
+      document.getElementById('wxWind').innerHTML = (w.windSpeed != null ? (+w.windSpeed).toFixed(0) : '—') + '<small>kn</small>';
+      document.getElementById('wxWave').innerHTML = (w.waveHeight != null ? (+w.waveHeight).toFixed(1) : '—') + '<small>m</small>';
+      // Same OCIMF thresholds as the rest of SmartNautica: storm, outside STS limits, or fair
+      var sea = document.getElementById('wxSea');
+      sea.textContent = w.stormAlert ? 'Storm' : w.safeForSTS ? 'Fair' : 'Rough';
+      sea.className = w.stormAlert || !w.safeForSTS ? 'is-bad' : 'is-ok';
+    }).catch(function () { ['wxWind', 'wxWave', 'wxSea'].forEach(function (id) { document.getElementById(id).textContent = '—'; }); });
+  }
+})();
+</script>

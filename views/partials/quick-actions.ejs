@@ -1,0 +1,37 @@
+<%
+  // Floating quick actions for captains and crew, on every page (replaces the dashboard's Quick Actions card).
+  // Opens upward from the bottom-right corner; each action is a 48 px target with a text label.
+  const qa = [
+    user.role === 'captain' && ['/operations/create', 'sts', 'New STS operation'],
+    ['/emissions', 'gauge', 'Calculate CO₂'],
+    ['/weather', 'route', 'Weather routing'],
+    ['/map', 'map', 'Live map'],
+    user.role === 'captain' ? ['/vessels/create', 'ship', 'Register vessel'] : ['/vessels', 'ship', 'My vessel'],
+  ].filter(Boolean);
+  const here = path.replace(/\/$/, '') || '/';
+%>
+<div class="sn-qa" data-qa>
+  <ul class="sn-qa-menu" id="snQaMenu" aria-label="Quick actions" hidden>
+    <% qa.slice().reverse().forEach(([href, ic, label], i) => { %>
+      <li style="--q:<%= qa.length - 1 - i %>">
+        <a href="<%= href %>" class="sn-qa-item"<%- here === href ? ' aria-current="page"' : '' %>>
+          <span class="sn-qa-label"><%= label %></span>
+          <span class="sn-qa-icon"><%- icon(ic, { size: 20 }) %></span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+  <button type="button" class="sn-qa-btn" aria-expanded="false" aria-controls="snQaMenu" aria-label="Quick actions" title="Quick actions">
+    <%# A glass float: frosted pane, a little sea sealed inside, the logo bobbing on it %>
+    <%# The sea: two swells drift past; the tide rises on hover and runs out when the menu opens %>
+    <span class="sn-qa-sea" aria-hidden="true">
+      <span class="sn-qa-tide">
+        <svg class="sn-qa-swell" viewBox="0 0 120 60" preserveAspectRatio="none" focusable="false"><path d="M0 8 Q15 2 30 8 T60 8 T90 8 T120 8 V60 H0 Z" fill="currentColor" fill-opacity="0.22"/></svg>
+        <svg class="sn-qa-swell is-back" viewBox="0 0 120 60" preserveAspectRatio="none" focusable="false"><path d="M0 12 Q15 7 30 12 T60 12 T90 12 T120 12 V60 H0 Z" fill="currentColor" fill-opacity="0.16"/></svg>
+      </span>
+    </span>
+    <%# The logo at rest; it turns into a close "×" while the menu is open %>
+    <span class="sn-qa-logo" aria-hidden="true"></span>
+    <%- icon('plus', { size: 26 }) %>
+  </button>
+</div>

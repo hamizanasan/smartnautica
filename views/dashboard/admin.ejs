@@ -1,0 +1,248 @@
+<%
+  const n = v => Number(v || 0).toLocaleString('en-US');
+  const tonnes = kg => Math.round((kg || 0) / 1000).toLocaleString('en-US');
+  const STATUS = { active: 'Active', pending: 'Pending', suspended: 'On hold', completed: 'Completed', cancelled: 'Cancelled' };
+  const phaseIdx = id => phases.findIndex(p => p.id === id);
+  const phaseText = op => ['completed', 'cancelled'].includes(op.status) ? 'Ended'
+    : (!op.rdv_phase || op.rdv_phase === 'idle') ? 'Not planned'
+    : op.rdv_phase === 'complete' ? 'Complete'
+    : (phases[phaseIdx(op.rdv_phase)] || { label: op.rdv_phase }).label;
+  const fleetTotal = fleetStatus.reduce((s, x) => s + x.n, 0) || 1;
+  const today = new Date().toLocaleDateString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  // Fleet composition donut: up to five slices, so neighbours stay easy to tell apart.
+  // With more than five types the four largest keep their own slice and the rest fold into "Other".
+  const mixRows = (vesselStats || []).filter(v => v.count > 0)
+    .sort((a, b) => b.count - a.count || String(a.vessel_type).localeCompare(String(b.vessel_type)));
+  const mixTotal = mixRows.reduce((s, v) => s + v.count, 0);
+  const mixHead = mixRows.length > 5 ? mixRows.slice(0, 4) : mixRows;
+  const mixRest = mixRows.length > 5 ? mixRows.slice(4) : [];
+  const mixGap = mixRows.length > 1 ? 0.6 : 0;   // a thin card-coloured gap between slices, in percent of the ring
+  let mixAt = 0;
+  const mix = mixHead.map((v, i) => ({ name: v.vessel_type, n: v.count, color: `var(--dn-${i + 1})` }))
+    .concat(mixRest.length ? [{ name: 'Other', n: mixRest.reduce((s, v) => s + v.count, 0), color: 'var(--dn-other)',
+      note: mixRest.map(v => `${v.vessel_type} ${v.count}`.replace(/ /g, ' ')).join(' · ') }] : [])
+    .map(s => {
+      const share = s.n / (mixTotal || 1) * 100;
+      const mid = (mixAt + share / 2) / 100 * 2 * Math.PI - Math.PI / 2;
+      const out = { ...s, pct: Math.round(share), start: mixAt + mixGap / 2, len: Math.max(0.01, share - mixGap),
+        dx: (Math.cos(mid) * 6).toFixed(2), dy: (Math.sin(mid) * 6).toFixed(2) };
+      mixAt += share;
+      return out;
+    });
+  const R = 80, CX = 110, CY = 104;
+%>
+<%# Shimmer skeletons: switched on before the cards paint, so they never flash in first (see public/js/skeleton.js) %>
+<script>(function(){var r=document.documentElement;if(document.body.dataset.motion==='reduced'||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;r.classList.add('sn-skel');setTimeout(function(){r.classList.remove('sn-skel');},6000);})();</script>
+<div class="sn-page sa-page">
+
+  <!-- Greeting and four headline numbers (Miller) -->
+  <section class="sa-hello" data-skel>
+    <div>
+      <div class="sa-date"><%= today %></div>
+      <h1 class="sa-greeting"><%= greeting %>, <%= user.firstName %></h1>
+    </div>
+    <dl class="sa-kpis">
+      <div class="sa-kpi"><dt>Vessels</dt><dd><%= n(vessels && vessels.count) %></dd></div>
+      <div class="sa-kpi"><dt>Open operations</dt><dd><%= n(openOps) %></dd></div>
+      <div class="sa-kpi"><dt>CO₂ recorded</dt><dd><%= tonnes(emissionSummary && emissionSummary.total_co2) %><small>t</small></dd></div>
+      <div class="sa-kpi"><dt>CO₂ saved by JIT</dt><dd><%= tonnes(emissionSummary && emissionSummary.total_saved) %><small>t</small></dd></div>
+    </dl>
+  </section>
+
+  <!-- Fleet status in four chunks -->
+  <% if (fleetStatus.length) { %>
+  <section class="sa-fleetbar" aria-label="Fleet status" data-skel>
+    <div class="sa-fleetbar-labels" aria-hidden="true">
+      <% fleetStatus.forEach(s => { %><span style="flex-grow:<%= s.n %>" title="<%= s.label %>"><%= s.label %></span><% }) %>
+    </div>
+    <div class="sa-fleetbar-track">
+      <% fleetStatus.forEach(s => { const pct = Math.round(s.n / fleetTotal * 100); %>
+        <a href="/vessels?status=<%= { sts: 'sts_operation', way: 'underway', act: 'active', anchor: 'anchored', idle: 'idle', maint: 'maintenance' }[s.key] %>"
+           class="sa-seg sa-seg-<%= s.key %>" style="flex-grow:<%= s.n %>" data-label="<%= s.label %>" aria-label="<%= s.label %>: <%= s.n %> of <%= fleetTotal %> vessels">
+          <%= s.n %><% if (pct >= 12) { %> · <%= pct %>%<% } %>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+
+  <div class="sa-row">
+    <!-- Live operations -->
+    <section class="sa-card sa-flex-1" aria-labelledby="liveH" data-skel>
+      <header class="sa-card-head">
+        <h2 id="liveH">Live operations</h2>
+        <a href="/operations?status=active" class="sa-open" aria-label="Open active operations"><%- icon('arrow-up-right', { size: 18 }) %></a>
+      </header>
+      <% if (liveOps.length) { %>
+        <div class="sa-live-list">
+          <% liveOps.forEach((op, i) => { const at = phaseIdx(op.rdv_phase); %>
+            <a href="/operations/<%= op.id %>" class="sa-live<%= i === 0 ? ' is-first' : '' %>">
+              <span class="sa-live-meta"><span>STS #<%= op.id %><%= op.cargo_type ? ' · ' + op.cargo_type : '' %></span><span><%= phaseText(op) %><%= at >= 0 ? ` · ${at + 1} of ${phases.length}` : '' %></span></span>
+              <strong><%= op.initiator_name %> ↔ <%= op.partner_name || 'partner' %></strong>
+              <span class="sa-steps" aria-hidden="true"><% phases.forEach((p, k) => { %><i class="<%= k < at ? 'is-done' : k === at ? 'is-now' : '' %>"></i><% }) %></span>
+            </a>
+          <% }) %>
+        </div>
+        <p class="sa-note">Phases: <%= phases.map(p => p.label).join(', ') %>.</p>
+      <% } else { %>
+        <div class="sa-empty"><%- icon('anchor', { size: 28 }) %><span>No operation is under way right now.</span></div>
+      <% } %>
+    </section>
+
+    <!-- Recent operations -->
+    <section class="sa-card sa-flex-2" aria-labelledby="recentH" data-skel>
+      <header class="sa-card-head">
+        <h2 id="recentH">Recent STS operations</h2>
+        <div class="sa-head-tools">
+          <form action="/operations" method="GET" role="search" class="sa-search">
+            <%- icon('search', { size: 16 }) %>
+            <input type="search" name="q" placeholder="Search ship or #" aria-label="Search operations">
+          </form>
+          <a href="/operations" class="sa-open" aria-label="Open all operations"><%- icon('arrow-up-right', { size: 18 }) %></a>
+        </div>
+      </header>
+      <% if (recentOps.length) { %>
+        <div class="sa-table-wrap">
+          <table class="sa-table">
+            <thead><tr><th>Op</th><th>Vessels</th><th>Cargo</th><th>Phase</th><th>Status</th></tr></thead>
+            <tbody>
+              <% recentOps.forEach(op => { const st = op.paused_at ? 'suspended' : op.status; %>
+                <tr class="sa-rowlink" data-href="/operations/<%= op.id %>">
+                  <td class="sa-num">#<%= op.id %></td>
+                  <td><a href="/operations/<%= op.id %>"><%= op.initiator_name %> ↔ <%= op.partner_name || '?' %></a></td>
+                  <td><%= op.cargo_type || '—' %></td>
+                  <td class="<%= ['completed', 'cancelled'].includes(op.status) ? 'sa-muted' : '' %>"><%= phaseText(op) %></td>
+                  <td><span class="sn-badge sn-badge-<%= st %>"><%= op.paused_at ? 'Stopped' : STATUS[st] || st %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <a href="/operations" class="sa-more">View all <%= opCount %> operations →</a>
+      <% } else { %>
+        <div class="sa-empty"><%- icon('sts', { size: 28 }) %><span>No operations yet.</span></div>
+      <% } %>
+    </section>
+
+    <!-- Needs attention: the one dark card on the page (Von Restorff) -->
+    <section class="sa-card sa-card-dark sa-flex-1" aria-labelledby="attnH" data-skel>
+      <header class="sa-card-head">
+        <h2 id="attnH">Needs attention</h2>
+        <a href="/operations?status=hold" class="sa-open" aria-label="Open operations on hold"><%- icon('arrow-up-right', { size: 18 }) %></a>
+      </header>
+      <div class="sa-attn-big"><span><%= onHold.length %></span><%= onHold.length === 1 ? 'operation on hold' : 'operations on hold' %></div>
+      <% onHold.slice(0, 2).forEach(op => { %>
+        <a href="/operations/<%= op.id %>" class="sa-attn-item">
+          <span class="sa-attn-meta"><span>STS #<%= op.id %></span><span class="sn-badge sn-badge-suspended"><%= op.paused_at ? 'Stopped' : 'On hold' %></span></span>
+          <strong><%= op.initiator_name %> ↔ <%= op.partner_name || 'partner' %></strong>
+          <span class="sa-attn-sub"><%= op.pause_reason ? op.pause_reason : 'Open it to resume or cancel' %> →</span>
+        </a>
+      <% }) %>
+      <% if (!onHold.length) { %><p class="sa-attn-sub">Nothing is on hold. Every running operation is moving.</p><% } %>
+      <dl class="sa-attn-list">
+        <div><dt>Stops waiting for a captain</dt><dd><%= unackedStops %></dd></div>
+        <div><dt>Requests waiting for a partner</dt><dd><%= awaitingPartner %></dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="sa-row">
+    <!-- CO₂ trend (kept, C11 declined) -->
+    <section class="sa-card sa-flex-2" aria-labelledby="trendH" data-skel>
+      <header class="sa-card-head">
+        <div><h2 id="trendH">7-day CO₂ trend</h2><span class="sa-card-sub">Tonnes CO₂ from declared records, by day in Malaysia time</span></div>
+        <a href="/emissions/history" class="sa-open" aria-label="Open emission analytics"><%- icon('arrow-up-right', { size: 18 }) %></a>
+      </header>
+      <%# Always rendered: with no records yet it shows its empty note and turns into a chart when one arrives %>
+      <div data-sn-chart
+        data-src="/api/charts/emission-trend" data-refresh="60"
+        data-name="CO₂ recorded per day over the last 7 days, in tonnes"
+        data-summary="Total, last 7 days"
+        data-empty="No emission records in the last 7 days."
+        data-unit="t CO₂" data-decimals="1"
+        data-keys="<%= JSON.stringify(emissionTrend.keys) %>"
+        data-values="<%= JSON.stringify(emissionTrend.values) %>"
+        data-labels="<%= JSON.stringify(emissionTrend.labels) %>"
+        data-tips="<%= JSON.stringify(emissionTrend.tips) %>"></div>
+    </section>
+
+    <!-- Fleet composition: a raised donut whose slices sweep in while the legend counts up (charts.js, SnDonut) -->
+    <% if (mix.length) { %>
+    <section class="sa-card sa-flex-1" aria-labelledby="mixH" data-skel>
+      <header class="sa-card-head">
+        <h2 id="mixH">Fleet composition</h2>
+        <a href="/vessels" class="sa-open" aria-label="Open the fleet registry"><%- icon('arrow-up-right', { size: 18 }) %></a>
+      </header>
+      <div class="sn-donut" data-sn-donut data-total="<%= mixTotal %>">
+        <div class="sn-donut-fig" aria-hidden="true">
+          <svg class="sn-donut-svg" viewBox="0 0 220 220" data-skel-ring focusable="false">
+            <defs>
+              <filter id="snDonutShadow" x="-25%" y="-20%" width="150%" height="155%">
+                <feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#2B2410" flood-opacity="0.24"/>
+              </filter>
+              <linearGradient id="snDonutSheen" gradientUnits="userSpaceOnUse" x1="0" y1="<%= CY - R - 15 %>" x2="0" y2="<%= CY + R + 15 %>">
+                <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>
+                <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.06"/>
+                <stop offset="1" stop-color="#000000" stop-opacity="0.12"/>
+              </linearGradient>
+            </defs>
+            <g filter="url(#snDonutShadow)">
+              <%# The ring drawn twice: a darker copy 7 units lower is its side wall, the top copy its face %>
+              <% ['depth', 'top'].forEach(layer => { %>
+                <g class="sn-donut-<%= layer %>"<%- layer === 'depth' ? ' transform="translate(0 7)"' : '' %>>
+                  <% mix.forEach((s, i) => { %>
+                    <g class="sn-donut-slice" data-i="<%= i %>" style="--c:<%= s.color %>;--dx:<%= s.dx %>px;--dy:<%= s.dy %>px">
+                      <%# The face in the slice colour; on the top layer a gloss over it, lit from above, sweeping with it %>
+                      <% (layer === 'top' ? ['face', 'gloss'] : ['face']).forEach(part => { %>
+                        <circle class="sn-donut-<%= part %>" cx="<%= CX %>" cy="<%= CY %>" r="<%= R %>" fill="none" stroke-width="30" pathLength="100"
+                          stroke-dasharray="<%= s.len.toFixed(2) %> 100" stroke-dashoffset="<%= (-s.start).toFixed(2) %>" transform="rotate(-90 <%= CX %> <%= CY %>)"/>
+                      <% }) %>
+                    </g>
+                  <% }) %>
+                </g>
+              <% }) %>
+            </g>
+          </svg>
+          <div class="sn-donut-center">
+            <strong class="sn-donut-total"><%= mixTotal %></strong>
+            <span class="sn-donut-cap"><%= mixTotal === 1 ? 'vessel' : 'vessels' %></span>
+          </div>
+        </div>
+        <ul class="sn-donut-legend" aria-label="Vessels by type">
+          <% mix.forEach((s, i) => { %>
+            <li class="sn-donut-item" data-i="<%= i %>" data-n="<%= s.n %>" data-pct="<%= s.pct %>"
+                data-start="<%= s.start.toFixed(2) %>" data-len="<%= s.len.toFixed(2) %>" style="--c:<%= s.color %>">
+              <span class="sn-donut-key" aria-hidden="true"></span>
+              <span class="sn-donut-name"><%= s.name %></span>
+              <strong class="sn-donut-n"><%= s.n %></strong>
+              <span class="sn-donut-pct"><%= s.pct %>%</span>
+              <% if (s.note) { %><small class="sn-donut-note"><%= s.note %></small><% } %>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </section>
+    <% } %>
+  </div>
+
+  <!-- Quick links (kept, C11 declined) -->
+  <div class="sn-quick">
+    <% [['/vessels', 'ship', 'Fleet Registry', 'Search every vessel'], ['/operations', 'sts', 'STS Operations', 'Monitor, stop or resume'],
+        ['/emissions/history', 'leaf', 'Analytics', 'Emission records'], ['/reports', 'report', 'Emission Reports', 'PDF for the flag State'],
+        ['/map', 'weather', 'Weather Forecast', 'Wind, waves and storms']].forEach(([href, ic, label, sub], i) => { %>
+      <a href="<%= href %>" class="sn-quick-link" style="--i:<%= i %>" data-skel>
+        <span class="sn-quick-icon"><%- icon(ic, { size: 24 }) %></span>
+        <strong><%= label %></strong><small><%= sub %></small>
+      </a>
+    <% }) %>
+  </div>
+</div>
+
+<script src="/js/skeleton.js"></script>
+<script>
+// Whole rows open the operation (Fitts); the link inside keeps it keyboard-reachable
+document.querySelectorAll('.sa-rowlink').forEach(function (tr) {
+  tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = tr.dataset.href; });
+});
+</script>

@@ -1,0 +1,100 @@
+<div class="sn-page">
+  <div class="sn-page-header">
+    <div>
+      <div class="sn-page-title"><%= user.role === 'admin' ? 'Fleet Emission Analytics' : 'My Emission History' %></div>
+      <div class="sn-page-sub">CO₂ emission records — IMO GHG Study methodology</div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <% if (user.role === 'admin') { %><a href="/reports" class="sn-btn sn-btn-ghost"><%- icon('report') %>Emission Reports</a><% } %>
+      <a href="/emissions" class="sn-btn sn-btn-primary"><%- icon('plus') %>New Calculation</a>
+    </div>
+  </div>
+
+  <div class="sn-stat-grid mb-4">
+    <div class="sn-stat sn-stat-amber">
+      <div class="sn-stat-label">Total CO₂ Emitted</div>
+      <div class="sn-stat-value"><%= totals && totals.total_co2_kg ? (totals.total_co2_kg/1000).toFixed(2)+'t' : '0' %></div>
+      <div class="sn-stat-sub">All time</div>
+    </div>
+    <div class="sn-stat sn-stat-green">
+      <div class="sn-stat-label">Total CO₂ Saved</div>
+      <div class="sn-stat-value"><%= totals && totals.total_saved_kg ? (totals.total_saved_kg/1000).toFixed(2)+'t' : '0' %></div>
+      <div class="sn-stat-sub">Anti-idling JIT</div>
+    </div>
+    <div class="sn-stat">
+      <div class="sn-stat-label">Avg CO₂/Record</div>
+      <div class="sn-stat-value"><%= totals && totals.avg_co2_kg ? Math.round(parseFloat(totals.avg_co2_kg)).toLocaleString('en-US') : '0' %></div>
+      <div class="sn-stat-sub">kg per calculation</div>
+    </div>
+    <div class="sn-stat">
+      <div class="sn-stat-label">Total Records</div>
+      <div class="sn-stat-value"><%= metrics ? metrics.length : 0 %></div>
+      <div class="sn-stat-sub">Calculations</div>
+    </div>
+  </div>
+
+  <% if (metrics && metrics.length > 0) { %>
+    <div class="sn-card mb-4">
+      <div class="sn-card-title" style="font-weight:600;color:white;margin-bottom:1rem">CO₂ Emission Trend <span style="font-weight:500;font-size:0.85rem;color:#94a3b8">· up to 20 most recent records</span></div>
+      <%# Oldest to newest; refreshed every 60 s from the same query %>
+      <div data-sn-chart
+        data-src="/api/charts/emission-history" data-refresh="60"
+        data-name="CO₂ emitted per record, most recent records, in kilograms"
+        data-summary="Total, latest {n} records"
+        data-empty="No emission records yet."
+        data-unit="kg CO₂" data-decimals="1"
+        data-keys="<%= JSON.stringify(historyChart.keys) %>"
+        data-values="<%= JSON.stringify(historyChart.values) %>"
+        data-labels="<%= JSON.stringify(historyChart.labels) %>"
+        data-tips="<%= JSON.stringify(historyChart.tips) %>"></div>
+    </div>
+  <% } %>
+
+  <div class="sn-card" style="padding:0">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid rgba(14,165,233,0.12);font-weight:600;color:white">
+      Emission Records
+    </div>
+    <% if (metrics && metrics.length > 0) { %>
+      <div class="sn-table-wrap" style="border:none;border-radius:0">
+        <table class="sn-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Vessel</th>
+              <th>Fuel Type</th>
+              <th>Power</th>
+              <th>Hours</th>
+              <th>Fuel Used</th>
+              <th>CO₂ Emitted</th>
+              <th>CO₂ Saved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% metrics.forEach(r => { %>
+              <tr>
+                <td style="font-size:0.8rem;color:#94a3b8"><%= fmt.dateTime(r.calculated_at) %></td>
+                <td style="color:white;font-weight:500"><%= r.vessel_name || '—' %></td>
+                <td><span class="sn-vessel-tag"><%= r.fuel_type || '—' %></span></td>
+                <td style="color:#94a3b8"><%= r.engine_power_kw ? r.engine_power_kw.toLocaleString() + ' kW' : '—' %></td>
+                <td style="color:#94a3b8"><%= r.operating_hours ? r.operating_hours + ' hrs' : '—' %></td>
+                <td style="color:#94a3b8"><%= r.fuel_consumed_kg ? parseFloat(r.fuel_consumed_kg).toFixed(1) + ' kg' : '—' %></td>
+                <td style="color:#f59e0b;font-weight:600"><%= parseFloat(r.adjusted_co2_kg || 0).toFixed(2) %> kg</td>
+                <td style="color:#22c55e;font-weight:600"><%= parseFloat(r.co2_saved_kg || 0).toFixed(2) %> kg</td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:1rem 1.5rem;background:rgba(14,165,233,0.05);border-top:1px solid rgba(14,165,233,0.12);display:flex;gap:2rem;font-size:0.82rem">
+        <span style="color:#64748b">Total:</span>
+        <span style="color:#f59e0b;font-weight:600">CO₂: <%= totals && totals.total_co2_kg ? parseFloat(totals.total_co2_kg).toFixed(1) : 0 %> kg</span>
+        <span style="color:#22c55e;font-weight:600">Saved: <%= totals && totals.total_saved_kg ? parseFloat(totals.total_saved_kg).toFixed(1) : 0 %> kg</span>
+      </div>
+    <% } else { %>
+      <div style="text-align:center;padding:3rem 2rem;color:#334155">
+        <div style="font-size:0.9rem;margin-bottom:1rem">No emission records yet</div>
+        <a href="/emissions" class="sn-btn sn-btn-primary">Calculate your first emission</a>
+      </div>
+    <% } %>
+  </div>
+</div>

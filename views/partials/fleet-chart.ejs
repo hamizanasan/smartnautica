@@ -1,0 +1,69 @@
+<%#
+  Fleet positions (profile page): an inline SVG chart in the quiet travel-map style of the About page, framed
+  on the vessels in the cards beside it. Locals: chart (corridorMap.fleetChart output, or null), map (the
+  corridor map service, for the coastline). Numbers match the vessel cards. Styles: experience.css (.sn-fc).
+  Each marker links to its vessel; pointing at a marker or its card names it in a small label box.
+%>
+<%
+  const statusName = { idle: 'Idle', active: 'Active', underway: 'Under way', anchored: 'At anchor', sts_operation: 'In STS operation', maintenance: 'In maintenance' };
+  const f1 = n => +n.toFixed(1);
+%>
+<% if (!chart) { %>
+  <div class="sn-empty sn-fc-empty">
+    <span class="sn-empty-icon"><%- icon('compass', { size: 32 }) %></span>
+    <div class="sn-empty-title">No positions reported yet</div>
+  </div>
+<% } else {
+     const { vb, u, r, fade } = chart; %>
+<figure class="sn-fc" id="pfChart" data-x="<%= vb.x %>" data-y="<%= vb.y %>" data-w="<%= vb.w %>" data-h="<%= vb.h %>">
+  <div class="sn-fc-canvas">
+    <svg class="sn-fc-svg" viewBox="<%= vb.x %> <%= vb.y %> <%= vb.w %> <%= vb.h %>" style="--u:<%= u %>" role="group" aria-label="Chart of <%= chart.markers.length %> vessel positions, numbered as the vessel cards" focusable="false">
+      <defs>
+        <filter id="fcBlur" filterUnits="userSpaceOnUse" x="<%= f1(vb.x - vb.w) %>" y="<%= f1(vb.y - vb.h) %>" width="<%= f1(vb.w * 3) %>" height="<%= f1(vb.h * 3) %>"><feGaussianBlur stdDeviation="<%= fade.blur %>"/></filter>
+        <mask id="fcFade" maskUnits="userSpaceOnUse" x="<%= vb.x %>" y="<%= vb.y %>" width="<%= vb.w %>" height="<%= vb.h %>">
+          <rect x="<%= fade.x %>" y="<%= fade.y %>" width="<%= fade.w %>" height="<%= fade.h %>" fill="#fff" filter="url(#fcBlur)"/>
+        </mask>
+      </defs>
+      <%# Land and the corridor fade out at every edge; the panel itself is the sea %>
+      <g mask="url(#fcFade)" aria-hidden="true">
+        <path class="sn-fc-other" d="<%= map.land.other %>"/>
+        <path class="sn-fc-my" d="<%= map.land.malaysia %>"/>
+        <path class="sn-fc-route" d="<%= map.route %>"/>
+      </g>
+      <g aria-hidden="true">
+        <% chart.areas.forEach(a => { %>
+          <text class="sn-fc-<%= a.kind %>" x="<%= a.x %>" y="<%= a.y %>" text-anchor="middle"><%= a.name %></text>
+        <% }) %>
+      </g>
+      <%# Leaders from a shared position to the markers fanned out round it, under every marker so none
+          crosses another marker's number %>
+      <g class="sn-fc-leaders" aria-hidden="true">
+        <% chart.markers.filter(m => m.moved).forEach(m => { %>
+          <line class="sn-fc-leader" data-n="<%= m.n %>" x1="<%= m.at.x %>" y1="<%= m.at.y %>" x2="<%= m.x %>" y2="<%= m.y %>"/>
+          <circle class="sn-fc-pos" cx="<%= m.at.x %>" cy="<%= m.at.y %>" r="<%= f1(2.2 * u) %>"/>
+        <% }) %>
+      </g>
+      <% chart.markers.forEach(m => {
+           const meta = [statusName[m.status] || m.status, m.kn ? `${m.kn} kn` : null, m.kn ? `heading ${String(Math.round(m.hdg)).padStart(3, '0')}°` : null].filter(Boolean).join(' · ');
+           const a = (m.hdg - 90) * Math.PI / 180, p = (d, s) => [f1(m.x + Math.cos(a) * d - Math.sin(a) * s), f1(m.y + Math.sin(a) * d + Math.cos(a) * s)]; %>
+        <a class="sn-fc-mark" href="/vessels/<%= m.id %>" data-n="<%= m.n %>" data-name="<%= m.name %>" data-meta="<%= meta %>"
+           data-mx="<%= m.x %>" data-my="<%= m.y %>" aria-label="<%= m.n %>. <%= m.name %>, <%= meta %>">
+          <% if (m.kn > 0) { %>
+            <%# Under way: a small pointer on the rim shows the heading %>
+            <path class="sn-fc-hdg" d="M<%= p(r + 5.5 * u, 0).join(',') %>L<%= p(r + 1 * u, -3.2 * u).join(',') %>L<%= p(r + 1 * u, 3.2 * u).join(',') %>Z"/>
+          <% } %>
+          <circle class="sn-fc-dot" cx="<%= m.x %>" cy="<%= m.y %>" r="<%= r %>"/>
+          <text class="sn-fc-n" x="<%= m.x %>" y="<%= f1(m.y + 3.4 * u) %>" text-anchor="middle"><%= m.n %></text>
+        </a>
+      <% }) %>
+      <g aria-hidden="true">
+        <% chart.markers.filter(m => m.label).forEach(m => { %>
+          <text class="sn-fc-label" data-n="<%= m.n %>" x="<%= m.label.x %>" y="<%= m.label.y %>" text-anchor="<%= m.label.anchor %>"><%= m.name %></text>
+        <% }) %>
+      </g>
+    </svg>
+    <div class="sn-fc-tip" role="status" hidden></div>
+  </div>
+  <figcaption class="sn-fc-note">Numbers match the vessel cards · last reported positions</figcaption>
+</figure>
+<% } %>
