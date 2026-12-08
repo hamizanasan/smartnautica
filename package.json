@@ -16,7 +16,10 @@
   "license": "ISC",
   "type": "commonjs",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
+  },
+  "allowScripts": {
+    "better-sqlite3": true
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

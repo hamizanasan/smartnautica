@@ -1,9 +1,23 @@
 'use strict';
 const Database = require('better-sqlite3');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-// SN_DB_PATH lets the test suite run against its own throwaway database
-const db = new Database(process.env.SN_DB_PATH || path.join(__dirname, '../../smartnautica.db'));
+const BUNDLED_DB = path.join(__dirname, '../../smartnautica.db');
+
+// Where the database is opened. SN_DB_PATH lets the test suite run against its own throwaway database.
+// On Vercel the deployed code is read-only and only /tmp is writable, so the committed database is copied
+// there when an instance starts. Changes last only as long as that instance: a demo, not lasting storage.
+function dbPath() {
+  if (process.env.SN_DB_PATH) return process.env.SN_DB_PATH;
+  if (!process.env.VERCEL) return BUNDLED_DB;
+  const tmp = path.join(os.tmpdir(), 'smartnautica.db');   // /tmp on Vercel
+  if (!fs.existsSync(tmp)) fs.copyFileSync(BUNDLED_DB, tmp);
+  return tmp;
+}
+
+const db = new Database(dbPath());
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
