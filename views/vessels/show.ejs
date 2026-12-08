@@ -355,7 +355,7 @@
     if(positionForm) positionForm.addEventListener('input', function(){ formEdited = true; });
     function refresh(){
       fetch('/api/vessels/' + vesselId)
-        .then(function(r){ return r.json(); })
+        .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function(v){
           var latEl  = document.getElementById('liveLat');
           var lngEl  = document.getElementById('liveLng');

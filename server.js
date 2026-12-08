@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const expressLayouts = require('express-ejs-layouts');
 const session = require('express-session');
+const cookieSession = require('cookie-session');
 const path = require('path');
 const { attachUser } = require('./src/middleware/auth');
 
@@ -18,12 +19,30 @@ app.set('layout extractStyles', true);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'smartnautica-secret-2026',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: 24 * 60 * 60 * 1000 }
-}));
+// Sign-in sessions. With SESSION_SECRET set, the session (user id, name, role, email) lives in a signed cookie,
+// so every server instance can read it: on Vercel requests reach different, short-lived instances, and an
+// in-memory session would be lost between them. Without a secret, a signed cookie could be forged with a
+// known key, so sessions stay in this process's memory instead (lost on restart).
+const SESSION_MS = 24 * 60 * 60 * 1000;
+if (process.env.SESSION_SECRET) {
+  if (process.env.VERCEL) app.set('trust proxy', 1);   // HTTPS ends at Vercel's proxy; needed for secure cookies
+  app.use(cookieSession({
+    name: 'sn_session',
+    keys: [process.env.SESSION_SECRET],
+    maxAge: SESSION_MS,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: !!process.env.VERCEL,
+  }));
+} else {
+  console.warn('[session] SESSION_SECRET is not set: sessions are kept in memory and lost on restart or across instances');
+  app.use(session({
+    secret: require('crypto').randomBytes(32).toString('hex'),
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: SESSION_MS }
+  }));
+}
 
 app.use(attachUser);
 app.use('/', require('./src/routes/index'));

@@ -1,17 +1,23 @@
 const db = require('../models/database');
 const labels = require('../services/labels');
 
+// API calls are made by page scripts that expect JSON, so they get a status and a message instead of the
+// sign-in page (which a script would try to read as JSON: "Unexpected token '<'")
+const isApi = req => req.originalUrl.startsWith('/api/');
+const SIGNED_OUT = 'Your session has ended. Sign in again to continue.';
+
 function requireAuth(req, res, next) {
   if (!req.session.userId) {
-    return res.redirect('/login');
+    return isApi(req) ? res.status(401).json({ error: SIGNED_OUT, signedOut: true }) : res.redirect('/login');
   }
   next();
 }
 
 function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.session.userId) return res.redirect('/login');
+    if (!req.session.userId) return isApi(req) ? res.status(401).json({ error: SIGNED_OUT, signedOut: true }) : res.redirect('/login');
     if (!roles.includes(req.session.userRole)) {
+      if (isApi(req)) return res.status(403).json({ error: 'You do not have permission to do this.' });
       return res.status(403).render('error', {
         user: res.locals.user,
         title: 'Access Denied — SmartNautica',

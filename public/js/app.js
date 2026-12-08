@@ -460,9 +460,8 @@ function loadAIInsights(containerId, type, data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type, data })
   })
-  .then(r => r.json())
+  .then(readAIReply)
   .then(ai => {
-    if (ai.error) throw new Error(ai.error);
     const isLive = ai.source === 'gemini';
     const badge = isLive
       ? `<span class="sn-ai-badge sn-ai-badge-live">Gemini ●</span>`
@@ -515,7 +514,32 @@ function loadAIInsights(containerId, type, data) {
     requestAnimationFrame(() => { el.style.transition = 'opacity 0.4s'; el.style.opacity = '1'; });
   })
   .catch(err => {
-    el.innerHTML = `<div class="sn-ai-error">Analysis unavailable: ${err.message}</div>`;
+    const badgeEl = el.closest('.sn-ai-panel')?.querySelector('.sn-ai-badge');
+    if (badgeEl) badgeEl.outerHTML = `<span class="sn-ai-badge sn-ai-badge-offline">Unavailable</span>`;
+    el.innerHTML = err.signedOut
+      ? `<div class="sn-ai-error">${escAI(err.message)} <a href="/login">Sign in</a></div>`
+      : `<div class="sn-ai-error">Analysis unavailable: ${escAI(err.message)}</div>`;
+  });
+}
+
+// The insights reply as an object, or an Error with a readable message. Anything that is not JSON (a sign-in
+// page after a redirect, a hosting error page) is reported by status instead of failing to parse.
+function readAIReply(r) {
+  const signedOut = r.status === 401 || (r.redirected && new URL(r.url).pathname === '/login');
+  const type = r.headers.get('content-type') || '';
+  if (!type.includes('application/json')) {
+    const e = new Error(signedOut ? 'Your session has ended. Sign in again to see the analysis.'
+      : `the server sent an unexpected reply (HTTP ${r.status}). Try reloading the page.`);
+    e.signedOut = signedOut;
+    return Promise.reject(e);
+  }
+  return r.json().then(ai => {
+    if (!r.ok || ai.error) {
+      const e = new Error(ai.error || `HTTP ${r.status}`);
+      e.signedOut = signedOut || !!ai.signedOut;
+      throw e;
+    }
+    return ai;
   });
 }
 

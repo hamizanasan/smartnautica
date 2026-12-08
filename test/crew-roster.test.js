@@ -45,8 +45,9 @@ async function signIn(email) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ email, password: PASSWORD }).toString(),
   });
-  const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
-  assert.match(cookie, /^connect\.sid=/, `sign-in failed for ${email}`);
+  // The signed session cookie and its signature
+  const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  assert.match(cookie, /(^|; )sn_session=/, `sign-in failed for ${email}`);
   return {
     get: url => fetch(base + url, { redirect: 'manual', headers: { cookie } }),
     post: (url, body = {}) => fetch(base + url, { method: 'POST', redirect: 'manual',

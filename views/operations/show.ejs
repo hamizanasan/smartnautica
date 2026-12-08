@@ -653,7 +653,7 @@ function refreshWeather() {
   var lat = _opBase.lat;
   var lng = _opBase.lng;
   fetch(`/api/weather?lat=${lat}&lng=${lng}&operation_id=<%= op.id %>`)
-    .then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(w => {
       const safe = w.safeForSTS;
       const color = w.stormAlert ? '#ef4444' : safe ? '#22c55e' : '#f59e0b';
@@ -995,7 +995,7 @@ function renderTransit(snap) {
 
 function refreshVoyage() {
   fetch('/api/rendezvous/<%= op.id %>')
-    .then(function(r) { return r.json(); })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(snap) {
       var map = window._opMap;
       if (!map) return;

@@ -209,7 +209,7 @@ const vesselController = {
     const vessel = ownVessel(req);
     if (!vessel) return denyEdit(res);
     // "Change something" from the review page returns to the edit with the reviewed values still in place
-    const pending = req.query.resume ? vesselEdit.peek(req.session, vessel.id) : null;
+    const pending = req.query.resume ? vesselEdit.peek(req.session.userId, vessel.id) : null;
     const after = { ...vessel };
     if (pending) pending.changes.forEach(c => { after[c.field] = c.to; });
     renderEdit(res, vessel, vesselEdit.formFromVessel(after));
@@ -225,7 +225,7 @@ const vesselController = {
         error: `${count} field${count > 1 ? 's need' : ' needs'} fixing. Nothing has been saved.` }, 422);
     }
     if (!changes.length) return renderEdit(res, vessel, form, { notice: 'Nothing has changed, so there is nothing to save.' });
-    const token = vesselEdit.stage(req.session, { vesselId: vessel.id, userId: req.session.userId, changes });
+    const token = vesselEdit.stage(req.session.userId, { vesselId: vessel.id, changes });
     renderReview(res, vessel, changes, token);
   },
 
@@ -234,12 +234,12 @@ const vesselController = {
     if (!vessel) return denyEdit(res);
     // Explicit confirmation: without the tick, show the same review again, nothing saved
     if (req.body.confirm !== 'yes') {
-      const pending = vesselEdit.peek(req.session, vessel.id);
+      const pending = vesselEdit.peek(req.session.userId, vessel.id);
       if (!pending) return renderEdit(res, vessel, vesselEdit.formFromVessel(vessel), { error: 'Your review has expired. Make the changes again.' }, 409);
       return renderReview(res, vessel, pending.changes, pending.token, 'Tick the box to confirm the changes before saving. Nothing has been saved.', 422);
     }
     try {
-      const pending = vesselEdit.take(req.session, { vesselId: vessel.id, userId: req.session.userId, token: req.body.token });
+      const pending = vesselEdit.take(req.session.userId, { vesselId: vessel.id, token: req.body.token });
       vesselEdit.commit({ vesselId: vessel.id, userId: req.session.userId, changes: pending.changes,
         ip: req.ip, userAgent: req.get('user-agent') });
       res.redirect(`/vessels/${vessel.id}?done=details`);

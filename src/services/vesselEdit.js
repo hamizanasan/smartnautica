@@ -1,7 +1,8 @@
 'use strict';
 // A captain edits the details of a vessel they command, in two steps:
 //   1. review(): the submitted form is validated on the server and compared with the vessel as stored.
-//      The resulting changes (field, before, after) are kept in the captain's session under a one-time token.
+//      The resulting changes (field, before, after) are kept on the server (vessel_edit_pending) under a
+//      one-time token.
 //   2. commit(): after the captain confirms, exactly those kept changes are applied, never anything the
 //      browser sends at that point. In one transaction: the vessel is updated, the change is written to the
 //      append-only audit log, and every admin gets a notification pointing at that audit row. If any part
@@ -133,31 +134,38 @@ function review(vessel, body) {
   return { form, errors: {}, changes };
 }
 
-// Keep the reviewed changes in the session; one pending review per vessel, the newest wins
-function stage(session, { vesselId, userId, changes }) {
+// Pending reviews live in vessel_edit_pending, one per captain and vessel (the newest wins)
+const pendingGet = db.prepare('SELECT * FROM vessel_edit_pending WHERE user_id = ? AND vessel_id = ?');
+const pendingPut = db.prepare(`INSERT INTO vessel_edit_pending (user_id, vessel_id, token, changes, created_ms) VALUES (?, ?, ?, ?, ?)
+  ON CONFLICT(user_id, vessel_id) DO UPDATE SET token = excluded.token, changes = excluded.changes, created_ms = excluded.created_ms`);
+const pendingDel = db.prepare('DELETE FROM vessel_edit_pending WHERE user_id = ? AND vessel_id = ? AND token = ?');
+const pendingPurge = db.prepare('DELETE FROM vessel_edit_pending WHERE created_ms < ?');
+const pendingOf = row => row && { token: row.token, vesselId: row.vessel_id, userId: row.user_id, changes: JSON.parse(row.changes), at: row.created_ms };
+
+// Keep the reviewed changes until the captain confirms; returns the one-time token
+function stage(userId, { vesselId, changes }) {
   const token = crypto.randomBytes(24).toString('base64url');
-  session.vesselEdits = session.vesselEdits || {};
-  session.vesselEdits[vesselId] = { token, vesselId, userId, changes, at: Date.now() };
+  pendingPurge.run(Date.now() - PENDING_TTL_MS);
+  pendingPut.run(userId, vesselId, token, JSON.stringify(changes), Date.now());
   return token;
 }
 
 // The pending review for this vessel, if the token matches and it has not expired; used once
-function take(session, { vesselId, userId, token }) {
-  const all = session.vesselEdits || {};
-  const p = all[vesselId];
+function take(userId, { vesselId, token }) {
+  const p = pendingOf(pendingGet.get(userId, vesselId));
   const tokenOk = p && typeof token === 'string' && token.length === p.token.length
     && crypto.timingSafeEqual(Buffer.from(token), Buffer.from(p.token));
-  if (!p || !tokenOk || p.userId !== userId) {
+  // Spent here: only the request that deletes the row may use it
+  if (!p || !tokenOk || pendingDel.run(userId, vesselId, p.token).changes !== 1) {
     throw new EditError(409, 'This confirmation is no longer valid. Review your changes again before saving.');
   }
-  delete all[vesselId];
   if (Date.now() - p.at > PENDING_TTL_MS) {
     throw new EditError(409, 'This review expired after 15 minutes. Review your changes again before saving.');
   }
   return p;
 }
-function peek(session, vesselId) {
-  const p = (session.vesselEdits || {})[vesselId];
+function peek(userId, vesselId) {
+  const p = pendingOf(pendingGet.get(userId, vesselId));
   return p && Date.now() - p.at <= PENDING_TTL_MS ? p : null;
 }
 

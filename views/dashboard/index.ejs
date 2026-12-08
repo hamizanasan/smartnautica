@@ -200,7 +200,7 @@
   // Live weather at the crew member's ship
   var ship = document.querySelector('.sf-myship');
   if (ship && ship.dataset.lat && ship.dataset.lng) {
-    fetch('/api/weather?lat=' + ship.dataset.lat + '&lng=' + ship.dataset.lng).then(function (r) { return r.json(); }).then(function (w) {
+    fetch('/api/weather?lat=' + ship.dataset.lat + '&lng=' + ship.dataset.lng).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (w) {
       document.getElementById('wxWind').innerHTML = (w.windSpeed != null ? (+w.windSpeed).toFixed(0) : '—') + '<small>kn</small>';
       document.getElementById('wxWave').innerHTML = (w.waveHeight != null ? (+w.waveHeight).toFixed(1) : '—') + '<small>m</small>';
       // Same OCIMF thresholds as the rest of SmartNautica: storm, outside STS limits, or fair

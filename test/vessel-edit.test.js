@@ -53,15 +53,16 @@ async function signIn(email) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ email, password: PASSWORD }).toString(),
   });
-  const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
-  assert.match(cookie, /^connect\.sid=/, `sign-in failed for ${email} (status ${res.status})`);
+  // The signed session cookie and its signature
+  const cookie = res.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  assert.match(cookie, /(^|; )sn_session=/, `sign-in failed for ${email} (status ${res.status})`);
   const get = (url) => fetch(base + url, { redirect: 'manual', headers: { cookie } });
   const post = (url, body) => fetch(base + url, {
     method: 'POST', redirect: 'manual',
     headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(body).toString(),
   });
-  return { get, post };
+  return { get, post, cookie };
 }
 
 const vessel = id => db.prepare('SELECT * FROM vessels WHERE id = ?').get(id);
@@ -90,6 +91,27 @@ after(async () => {
 describe('authorisation', () => {
   test('signed-out visitors are sent to sign in', async () => {
     const res = await fetch(`${base}/vessels/${ids.vesselA}/edit`, { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/login');
+  });
+
+  test('a page script calling the API while signed out gets JSON 401, not the sign-in page', async () => {
+    // Regression: the sign-in page read as JSON showed "Analysis unavailable: Unexpected token '<'"
+    const res = await fetch(`${base}/api/ai/insights`, { method: 'POST', redirect: 'manual',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'vessel', data: { vessel_id: ids.vesselA } }) });
+    assert.equal(res.status, 401);
+    assert.match(res.headers.get('content-type'), /application\/json/);
+    const body = await res.json();
+    assert.equal(body.signedOut, true);
+    assert.match(body.error, /session has ended/);
+  });
+
+  test('the session cookie is signed: one edited to claim another user is refused', async () => {
+    const a = await signIn('aisyah@test.sn');
+    const data = a.cookie.match(/sn_session=([^;]+)/)[1];
+    const session = JSON.parse(Buffer.from(data, 'base64').toString());
+    const forged = Buffer.from(JSON.stringify({ ...session, userId: ids.admin1, userRole: 'admin' })).toString('base64');
+    const res = await fetch(`${base}/dashboard`, { redirect: 'manual', headers: { cookie: a.cookie.replace(data, forged) } });
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('location'), '/login');
   });

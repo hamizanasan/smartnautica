@@ -441,6 +441,18 @@ db.exec(`
 if (!db.prepare('PRAGMA table_info(notifications)').all().some(c => c.name === 'vessel_change_id')) {
   db.exec('ALTER TABLE notifications ADD COLUMN vessel_change_id INTEGER REFERENCES vessel_change_log(id)');
 }
+// A captain's reviewed vessel edit waiting for confirmation (vesselEdit.stage / take). Kept on the server, not in
+// the session cookie, so the one-time token is spent when used and cannot be replayed with an older cookie.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS vessel_edit_pending (
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vessel_id  INTEGER NOT NULL REFERENCES vessels(id) ON DELETE CASCADE,
+    token      TEXT    NOT NULL,
+    changes    TEXT    NOT NULL,                 -- JSON [{ field, label, from, to }]
+    created_ms INTEGER NOT NULL,                 -- Date.now() when staged
+    PRIMARY KEY (user_id, vessel_id)
+  );
+`);
 
 // ── Crew roster: each crew member's rank, watches and duties on the vessel they serve on ──
 // The vessel itself is users.vessel_id (one vessel per crew member); this row adds the shipboard detail.

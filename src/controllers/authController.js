@@ -109,6 +109,8 @@ const authController = {
   },
 
   logout(req, res) {
+    // Cookie sessions end by clearing the cookie; in-memory ones are destroyed on the server
+    if (typeof req.session.destroy !== 'function') { req.session = null; return res.redirect('/login'); }
     req.session.destroy(() => res.redirect('/login'));
   }
 };
