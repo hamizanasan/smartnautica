@@ -31,6 +31,12 @@
         <p>Sign in to monitor your vessels, STS operations and emissions.</p>
       </header>
 
+      <% if (!hasError && typeof notice !== 'undefined' && notice) { %>
+        <div class="au-notice" role="status">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+          <span><%= notice %></span>
+        </div>
+      <% } %>
       <% if (hasError) { %>
         <div class="au-alert" role="alert" id="authError">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
@@ -48,7 +54,10 @@
         </div>
 
         <div class="au-field">
-          <label class="au-label" for="password">Password</label>
+          <div class="au-label-row">
+            <label class="au-label" for="password">Password</label>
+            <a class="au-forgot" href="/forgot-password">Forgot password?</a>
+          </div>
           <div class="au-control">
             <input class="au-input has-toggle" type="password" id="password" name="password"
               placeholder="Enter your password" required autocomplete="current-password"

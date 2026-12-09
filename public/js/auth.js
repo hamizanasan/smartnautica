@@ -91,6 +91,34 @@
   }
   if (pw && rules) { pw.addEventListener('input', checkRules); checkRules(); }
 
+  // Full name (registration): required, 2+ characters
+  var fullName = $('#full_name');
+  var nameHint = $('#nameHint');
+  function checkName(strict) {
+    var ok = fullName.value.trim().length >= 2;
+    if (ok) { setHint(nameHint, '', null); markInvalid(fullName, false); return true; }
+    if (strict) { setHint(nameHint, fullName.value.trim() ? 'At least 2 characters' : 'Enter your full name', 'is-bad'); markInvalid(fullName, true); }
+    return false;
+  }
+  if (fullName) fullName.addEventListener('input', function () { if (fullName.getAttribute('aria-invalid') === 'true') checkName(false); });
+
+  // Confirm password (reset page): must match the new password
+  var pw2 = $('#confirm_password');
+  var pw2Hint = $('#confirmHint');
+  function checkConfirm(strict) {
+    var v = pw2.value;
+    if (v && v === pw.value) { setHint(pw2Hint, 'Passwords match', 'is-ok'); markInvalid(pw2, false); return true; }
+    if (strict || (v && v.length >= pw.value.length)) {
+      setHint(pw2Hint, v ? 'The two passwords do not match' : 'Type the new password again', 'is-bad');
+      markInvalid(pw2, true);
+    } else { setHint(pw2Hint, '', null); markInvalid(pw2, false); }
+    return false;
+  }
+  if (pw2) {
+    pw2.addEventListener('input', function () { checkConfirm(false); });
+    if (pw) pw.addEventListener('input', function () { if (pw2.value) checkConfirm(false); });
+  }
+
   // Role tiles
   var roleSet = $('.au-roles');
   var roleHint = $('#roleHint');
@@ -133,12 +161,15 @@
         if (roleHint) roleHint.hidden = false;
         flag($('input[name="role"]', roleSet));
       }
-      if (user && !checkUser(true)) flag(user);
+      if (fullName && !checkName(true)) flag(fullName);
+      if (user && userHint && !checkUser(true)) flag(user);
+      if (user && !userHint && !user.value.trim()) { markInvalid(user, true); flag(user); }   // reset page: just required
       if (email && !checkEmail(true)) flag(email);
       if (pw) {
         var pwOk = rules ? checkRules() : pw.value.length > 0;
         if (!pwOk) { markInvalid(pw, true); flag(pw); }
       }
+      if (pw2 && !checkConfirm(true)) flag(pw2);
 
       if (firstBad) {
         e.preventDefault();
@@ -150,7 +181,10 @@
       btn.classList.add('is-busy');
       btn.setAttribute('aria-busy', 'true');
       var label = $('[data-label]', btn);
-      if (label) label.textContent = rules ? 'Creating account…' : 'Signing in…';
+      if (label) {
+        if (!label.dataset.idle) label.dataset.idle = label.textContent;
+        label.textContent = label.dataset.busy || (rules ? 'Creating account…' : 'Signing in…');
+      }
     });
 
     // Coming back with the browser's Back button restores the idle button
@@ -160,7 +194,7 @@
       btn.classList.remove('is-busy');
       btn.removeAttribute('aria-busy');
       var label = $('[data-label]', btn);
-      if (label) label.textContent = rules ? 'Create account' : 'Sign in';
+      if (label) label.textContent = label.dataset.idle || (rules ? 'Create account' : 'Sign in');
     });
   }
 })();

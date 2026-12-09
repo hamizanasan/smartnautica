@@ -77,9 +77,11 @@
 
         <div class="au-row">
           <div class="au-field">
-            <label class="au-label" for="full_name">Full name <small>Optional</small></label>
+            <label class="au-label" for="full_name">Full name</label>
             <input class="au-input" type="text" id="full_name" name="full_name" value="<%= f.full_name || '' %>"
-              placeholder="Ali bin Hassan" maxlength="80" autocomplete="name" <%- inv('full_name') %>>
+              placeholder="Ali bin Hassan" required minlength="2" maxlength="80" autocomplete="name"
+              <%- bad === 'full_name' ? 'aria-invalid="true" aria-describedby="authError nameHint" autofocus' : 'aria-describedby="nameHint"' %>>
+            <p class="au-hint" id="nameHint" hidden></p>
           </div>
           <div class="au-field">
             <label class="au-label" for="username">Username</label>

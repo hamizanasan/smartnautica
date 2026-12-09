@@ -454,3 +454,56 @@ body.sn-auth-fit { padding-block: clamp(12px, 3vh, 40px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Forgot password (views/auth/forgot.ejs) and the sign-in notice ---------- */
+/* "Forgot password?" sits on the password label's line, pushed right */
+.au-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.au-forgot { font-size: 0.875rem; font-weight: 600; color: var(--au-logo); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.au-forgot:hover { color: var(--au-logo-dk); text-decoration-thickness: 2px; }
+.au-forgot:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--au-ring); }
+
+/* Success notice (password changed) in the alert's shape, in the OK colours */
+.au-notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.9375rem; font-weight: 500;
+  color: var(--au-ok);
+  background: var(--au-ok-bg);
+  border: 1px solid rgba(20, 108, 67, 0.25);
+  border-radius: 12px;
+}
+.au-notice svg { flex: none; margin-top: 2px; }
+
+/* Two-step marker: 1 Your email · 2 New password */
+.au-steps { display: flex; gap: 8px; list-style: none; counter-reset: none; }
+.au-steps li {
+  flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding-top: 10px;
+  font-size: 0.875rem; font-weight: 600; color: var(--au-faint);
+  border-top: 3px solid var(--au-line-soft);
+}
+.au-steps li span {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 0.8125rem; font-weight: 700;
+  color: var(--au-faint); background: var(--au-field); border: 1.5px solid var(--au-line-soft);
+}
+.au-steps li.is-on { color: var(--au-ink); border-top-color: var(--au-logo); }
+.au-steps li.is-on span { color: #FFFFFF; background: var(--au-logo); border-color: var(--au-logo); }
+.au-steps li.is-done { color: var(--au-ok); border-top-color: var(--au-ok); }
+.au-steps li.is-done span { color: #FFFFFF; background: var(--au-ok); border-color: var(--au-ok); }
+
+/* Step 2: which account is being reset, with a way back */
+.au-account {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px;
+  font-size: 0.9375rem; color: var(--au-muted);
+  background: var(--au-field);
+  border: 1px solid var(--au-line-soft);
+  border-radius: 12px;
+}
+.au-account svg { flex: none; color: var(--au-logo); }
+.au-account span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.au-account b { color: var(--au-ink); font-weight: 600; }
+.au-account a { font-size: 0.875rem; font-weight: 600; color: var(--au-logo); }

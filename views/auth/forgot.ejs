@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1A5276">
+  <title>Reset password — SmartNautica</title>
+<%- include('../partials/favicon') %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body class="sn-auth sn-auth-fit">
+<%#
+  Forgot password, two steps on one view (authController.showForgot / showReset):
+    step 'email'  — the account email
+    step 'reset'  — the username on that account, then the new password twice
+%>
+<%
+  const hasError = typeof error !== 'undefined' && error;
+  const bad = typeof errorField !== 'undefined' ? errorField : null;
+  const inv = name => bad === name ? 'aria-invalid="true" aria-describedby="authError" autofocus' : '';
+  const isReset = step === 'reset';
+  const userVal = typeof username !== 'undefined' ? username : '';
+%>
+<div class="au-card au-card-login">
+  <%- include('../partials/auth-brand', {
+        eyebrow: 'Account recovery',
+        headline: 'Back on the bridge in two short steps.',
+        photo: '/images/login-ship.jpg'
+      }) %>
+
+  <main class="au-main">
+    <div class="au-form-wrap">
+      <header class="au-head">
+        <img class="au-head-mark" src="/images/smartnautica.png" alt="" width="36" height="36">
+        <h1><%= isReset ? 'Set a new password' : 'Forgot password' %></h1>
+        <p><%= isReset ? 'Confirm the username on this account, then choose a new password.' : 'Enter the email address you registered with to start resetting your password.' %></p>
+      </header>
+
+      <ol class="au-steps" aria-label="Reset steps">
+        <li class="<%= isReset ? 'is-done' : 'is-on' %>" <%- isReset ? '' : 'aria-current="step"' %>><span>1</span>Your email</li>
+        <li class="<%= isReset ? 'is-on' : '' %>" <%- isReset ? 'aria-current="step"' : '' %>><span>2</span>New password</li>
+      </ol>
+
+      <% if (hasError) { %>
+        <div class="au-alert" role="alert" id="authError">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
+          <span><%= error %></span>
+        </div>
+      <% } %>
+
+      <% if (!isReset) { %>
+        <form class="au-form" method="POST" action="/forgot-password" data-au-form novalidate>
+          <div class="au-field">
+            <label class="au-label" for="email">Email address</label>
+            <input class="au-input" type="email" id="email" name="email" value="<%= email %>"
+              placeholder="captain@vessel.com" required autocomplete="email" inputmode="email" spellcheck="false"
+              <%- bad === 'email' ? inv('email') : 'autofocus' %>>
+            <p class="au-hint" id="emailHint" hidden></p>
+          </div>
+
+          <button class="au-submit" type="submit">
+            <span class="au-spin" aria-hidden="true"></span>
+            <span data-label data-busy="Checking…">Continue</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+      <% } else { %>
+        <div class="au-account">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          <span>Resetting <b><%= email %></b></span>
+          <a href="/forgot-password">Change</a>
+        </div>
+
+        <form class="au-form" method="POST" action="/reset-password" data-au-form novalidate>
+          <div class="au-field">
+            <label class="au-label" for="username">Username on this account</label>
+            <input class="au-input" type="text" id="username" name="username" value="<%= userVal %>"
+              placeholder="capt_ali" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"
+              <%- bad === 'username' ? inv('username') : (bad ? '' : 'autofocus') %>>
+          </div>
+
+          <div class="au-field">
+            <label class="au-label" for="password">New password</label>
+            <div class="au-control">
+              <input class="au-input has-toggle" type="password" id="password" name="password"
+                placeholder="At least 8 characters" required minlength="8" autocomplete="new-password"
+                aria-describedby="pwRules capsHint" <%- inv('password') %>>
+              <%- include('../partials/auth-eye') %>
+            </div>
+            <ul class="au-rules" id="pwRules" aria-label="Password guide" aria-live="polite">
+              <li data-rule="len">8+ characters <span class="sr-only" data-state>not met</span></li>
+              <li data-rule="mix">Letters and numbers (recommended) <span class="sr-only" data-state>not met</span></li>
+            </ul>
+            <p class="au-hint is-warn" id="capsHint" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 4 13h4v6h8v-6h4z"/></svg>
+              Caps Lock is on
+            </p>
+          </div>
+
+          <div class="au-field">
+            <label class="au-label" for="confirm_password">Confirm new password</label>
+            <div class="au-control">
+              <input class="au-input has-toggle" type="password" id="confirm_password" name="confirm_password"
+                placeholder="Type it again" required autocomplete="new-password" aria-describedby="confirmHint" <%- inv('confirm_password') %>>
+              <%- include('../partials/auth-eye') %>
+            </div>
+            <p class="au-hint" id="confirmHint" hidden></p>
+          </div>
+
+          <button class="au-submit" type="submit">
+            <span class="au-spin" aria-hidden="true"></span>
+            <span data-label data-busy="Saving…">Save new password</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+          </button>
+        </form>
+      <% } %>
+
+      <p class="au-switch">Remembered it? <a href="/login">Back to sign in</a></p>
+    </div>
+  </main>
+</div>
+<script src="/js/auth.js"></script>
+</body>
+</html>

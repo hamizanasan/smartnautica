@@ -639,9 +639,12 @@ document.addEventListener('keydown', e => {
   }
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // Read the attributes, not a.href / a.target: on a link inside an SVG (the Fleet positions chart markers)
+    // those are SVGAnimatedString objects, and the page would navigate to "/[object SVGAnimatedString]"
     const a = e.target.closest('a[href]');
-    if (!a || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-no-transition')) return;
-    const url = new URL(a.href, location.href);
+    if (!a || a.getAttribute('target') === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-no-transition')) return;
+    let url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch { return; }   // let the browser handle odd links
     if (url.origin !== location.origin || /\.(pdf|csv|png|jpg)$/i.test(url.pathname)) return;
     if (url.pathname === location.pathname && url.search === location.search && url.hash) return;   // same-page anchor
     e.preventDefault();

@@ -29,6 +29,10 @@ router.post('/login', authController.login);
 router.get('/register', authController.showRegister);
 router.post('/register', authController.register);
 router.get('/logout', authController.logout);
+router.get('/forgot-password', authController.showForgot);
+router.post('/forgot-password', authController.forgot);
+router.get('/reset-password', authController.showReset);
+router.post('/reset-password', authController.reset);
 // About Us: open to everyone, signed in or not, with an enquiry form for questions and feedback
 const aboutController = require('../controllers/aboutController');
 router.get('/about', aboutController.show);
