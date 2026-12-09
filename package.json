@@ -9,7 +9,8 @@
     "build": "echo No build step: EJS views are rendered by the server at request time",
     "test": "node --test \"test/**/*.test.js\"",
     "seed": "node scripts/seed.js",
-    "seed:crew": "node scripts/seed-crew.js"
+    "seed:crew": "node scripts/seed-crew.js",
+    "set-ai-key": "node scripts/set-ai-key.js"
   },
   "keywords": [],
   "author": "",

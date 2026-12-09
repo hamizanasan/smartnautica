@@ -505,10 +505,10 @@ function loadAIInsights(containerId, type, data) {
   })
   .then(readAIReply)
   .then(ai => {
-    const isLive = ai.source === 'gemini';
+    const isLive = ai.source === 'openrouter';
     const badge = isLive
-      ? `<span class="sn-ai-badge sn-ai-badge-live">Gemini ●</span>`
-      : `<span class="sn-ai-badge sn-ai-badge-offline">Offline</span>`;
+      ? `<span class="sn-ai-badge sn-ai-badge-live" title="Live analysis via OpenRouter: ${escAI(ai.model)}">${escAI(snModelName(ai.model))} ●</span>`
+      : `<span class="sn-ai-badge sn-ai-badge-offline" title="Rule-based advice: the AI model is not connected">Offline</span>`;
 
     const panel = el.closest('.sn-ai-panel');
     if (panel) {
@@ -584,6 +584,14 @@ function readAIReply(r) {
     }
     return ai;
   });
+}
+
+// "google/gemma-4-31b-it:free" -> "Gemma 4 31B"; "google/gemma-4-26b-a4b-it:free" -> "Gemma 4 26B A4B"
+function snModelName(id) {
+  const name = String(id || '').split('/').pop().split(':')[0].replace(/-(it|instruct|chat)$/i, '');
+  if (!name) return 'AI';
+  if (name === 'free') return 'Free AI';
+  return name.split('-').map(w => /^(gpt|vl)$/i.test(w) ? w.toUpperCase() : /^[a-z]?\d+(\.\d+)?b$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
 function escAI(str) {

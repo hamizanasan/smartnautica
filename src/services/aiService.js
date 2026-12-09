@@ -1,8 +1,41 @@
 'use strict';
 const https = require('https');
 
-const MODEL = 'gemini-3.5-flash-lite';
-const REQUEST_TIMEOUT_MS = 15000;
+// MarineAI runs on OpenRouter (https://openrouter.ai), one API for many model providers, using FREE models only.
+//   OPENROUTER_API_KEY  required; without it MarineAI gives its rule-based advice
+//   OPENROUTER_MODEL    optional; a free model id (ending in ":free", or "openrouter/free"); anything else is ignored
+//
+// No request may ever be charged. OpenRouter bills at the price of the model that finally answers, and falls back
+// along the `models` list when one fails, so EVERY model in the list is free: a paid model is never named.
+// openrouter/free is OpenRouter's own router, which picks only among free models.
+// Free models are rate-limited (without purchased credits: 20 a minute, 50 a day). When the account's limit is
+// reached (HTTP 429), MarineAI gives its rule-based advice and does not call again until the limit resets.
+// Separately, a free model's provider can be busy for everyone ("rate-limited upstream"); only if every model is
+// busy does MarineAI wait a minute before trying again.
+//
+// Two stages, both free (tested 2026-12-09):
+//   1. fast: Nemotron 3.5 Super with reasoning switched off and the reply held to a JSON schema. ~3-5 s.
+//      (With reasoning on, it spends its whole allowance thinking on the longer prompts and writes nothing.)
+//      Reasoning-off goes to this one model only: a model whose reasoning is mandatory would fail the request.
+//   2. backup, if stage 1 fails or is busy: Gemma 4 31B (its shared free pool at Google is often full), then
+//      openrouter/free, which may pick a model that reasons first, so it gets a generous token allowance.
+const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
+const BACKUP_MODELS = ['google/gemma-4-31b-it:free', 'openrouter/free'];
+const isFreeModel = id => /^[a-z0-9][a-z0-9._-]*\/[A-Za-z0-9._-]+:free$/.test(id) || id === 'openrouter/free';
+const FAST_TIMEOUT_MS = 30000;
+const BACKUP_TIMEOUT_MS = 45000;
+const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;   // account limit, when OpenRouter gives no reset time
+const BUSY_PAUSE_MS = 60 * 1000;              // every free model's provider busy
+const hasKey = () => !!process.env.OPENROUTER_API_KEY;
+
+let _pausedUntil = 0;
+function chosenModel() {
+  const want = (process.env.OPENROUTER_MODEL || '').trim();
+  if (!want) return DEFAULT_MODEL;
+  if (isFreeModel(want)) return want;
+  if (!chosenModel.warned) { console.warn(`[ai] OPENROUTER_MODEL "${want}" is not a free model; using ${DEFAULT_MODEL} instead`); chosenModel.warned = true; }
+  return DEFAULT_MODEL;
+}
 
 // ── In-memory cache (1-hour TTL) ─────────────────────────────────────────────
 const _cache = new Map();
@@ -17,50 +50,166 @@ function simpleHash(s) {
   return (h >>> 0).toString(36);
 }
 
-// ── Call Google Gemini API ────────────────────────────────────────────────────
-function callGemini(system, user, opts = {}) {
-  const key = process.env.GOOGLE_AI_KEY;
-  if (!key) return Promise.reject(new Error('NO_KEY'));
+// ── Call OpenRouter (OpenAI-compatible chat completions) ─────────────────────
+// One request to the given free models. Resolves { text, model } with the model that actually answered; rejects
+// with err.kind 'limit' (this account's free limit; err.resetAt), 'busy' (providers busy for everyone) or 'other'.
+//   opts.schema       hold the reply to this JSON schema (structured output); otherwise any JSON object
+//   opts.noReasoning  switch reasoning off (only for models that allow it)
+function callOpenRouter(system, user, opts) {
+  const key = process.env.OPENROUTER_API_KEY;
+  const failed = (kind, msg, extra) => Object.assign(new Error(msg), { kind }, extra);
+  if (!key) return Promise.reject(failed('other', 'NO_KEY'));
 
-  const model = opts.model || MODEL;
-  const body  = JSON.stringify({
-    system_instruction: { parts: [{ text: system }] },
-    contents: [{ parts: [{ text: user }] }],
-    generationConfig: {
-      maxOutputTokens: opts.maxTokens  || 420,
-      temperature:     opts.temp !== undefined ? opts.temp : 0.25,
-      responseMimeType: 'application/json',
-      // Thinking tokens count against maxOutputTokens and would truncate the JSON
-      thinkingConfig: { thinkingLevel: 'minimal' }
-    }
-  });
+  const models = opts.models;
+  if (!models.length || !models.every(isFreeModel)) return Promise.reject(failed('other', 'refusing to call a model that is not free'));
+  const request = {
+    models,
+    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    max_tokens: opts.maxTokens,   // free models cost nothing per token
+    temperature: opts.temp !== undefined ? opts.temp : 0.25,
+    response_format: opts.schema
+      ? { type: 'json_schema', json_schema: { name: 'marineai_analysis', strict: true, schema: opts.schema } }
+      : { type: 'json_object' }
+  };
+  if (opts.noReasoning) request.reasoning = { enabled: false };
+  const body = JSON.stringify(request);
 
   return new Promise((resolve, reject) => {
     const req = https.request({
-      hostname: 'generativelanguage.googleapis.com',
-      path:     `/v1beta/models/${model}:generateContent`,
+      hostname: 'openrouter.ai',
+      path:     '/api/v1/chat/completions',
       method:   'POST',
       headers: {
-        'x-goog-api-key': key,
+        Authorization:    `Bearer ${key}`,
         'Content-Type':   'application/json',
-        'Content-Length': Buffer.byteLength(body)
+        'Content-Length': Buffer.byteLength(body),
+        'X-Title':        'SmartNautica'
       }
     }, res => {
       let raw = '';
       res.on('data', c => (raw += c));
       res.on('end', () => {
+        if (res.statusCode === 429) {
+          let meta = {};
+          try { meta = (JSON.parse(raw).error || {}).metadata || {}; } catch { /* no details */ }
+          if (/^upstream/.test(meta.limit_source || '')) {
+            return reject(failed('busy', `OpenRouter 429: ${models.join(', ')} busy upstream`));
+          }
+          const reset = Number(res.headers && res.headers['x-ratelimit-reset']);
+          return reject(failed('limit', 'OpenRouter 429: free-model limit reached', { resetAt: reset > Date.now() ? reset : null }));
+        }
         try {
           const parsed = JSON.parse(raw);
-          if (parsed.error) return reject(new Error(parsed.error.message));
-          resolve(parsed.candidates?.[0]?.content?.parts?.[0]?.text || '');
-        } catch (e) { reject(e); }
+          if (parsed.error) return reject(failed('other', `OpenRouter ${res.statusCode}: ${parsed.error.message || 'error'}`));
+          // Free only: should a paid model ever answer, say so loudly (it cannot be in the list we send)
+          if (parsed.model && !isFreeModel(parsed.model) && !/:free$/.test(parsed.model)) {
+            console.warn(`[ai] OpenRouter answered with ${parsed.model}, which is not marked free`);
+          }
+          const choice = parsed.choices?.[0];
+          if (!choice?.message?.content) return reject(failed('other', `OpenRouter returned no text (${choice?.finish_reason || res.statusCode})`));
+          resolve({ text: choice.message.content, model: parsed.model || models[0] });
+        } catch (e) { reject(failed('other', `OpenRouter ${res.statusCode}: unreadable reply`)); }
       });
     });
-    req.setTimeout(REQUEST_TIMEOUT_MS, () => req.destroy(new Error('Gemini request timed out')));
-    req.on('error', reject);
+    req.setTimeout(opts.timeoutMs, () => req.destroy(failed('other', 'OpenRouter request timed out')));
+    req.on('error', err => reject(err.kind ? err : failed('other', err.message)));
     req.write(body);
     req.end();
   });
+}
+
+// The JSON object in a model's reply, even if it came wrapped in a code fence or a sentence
+function readJson(text) {
+  const s = String(text).trim();
+  try { return JSON.parse(s); } catch { /* look for the object inside */ }
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('No JSON object in the AI reply');
+  return JSON.parse(s.slice(a, b + 1));
+}
+
+// ── The reply's fields, for the schema (stage 1) and for checking every reply ──
+const FIELD_TEXT = {
+  general: {
+    insight: '2 sentences: the current status and the immediate risk level',
+    foresight: '2 sentences: the next 2-3 specific actions the captain must take now, with exact thresholds',
+    hindsight: '1-2 sentences: the OCIMF or IMO benchmark this situation maps to',
+  },
+  operation: {
+    insight: 'GO or NO-GO, then one sentence on the most critical condition right now',
+    foresight: 'three immediate actions numbered 1. 2. 3., using real thresholds and times',
+    hindsight: 'one OCIMF or IMO rule this situation activates and what it requires',
+  },
+  vessel: {
+    insight: '2 sentences: what the vessel is doing now and what it costs in fuel and CO2',
+    foresight: '2 sentences: what happens to fuel, CO2 and CII if this continues',
+    hindsight: "1-2 sentences: what the vessel's logged record shows, or that none exists",
+    actions: '3 to 4 short imperative actions, most urgent first, each with its trigger and quantified benefit from FACTS',
+  },
+};
+function schemaFor(kind) {
+  const f = FIELD_TEXT[kind], properties = {};
+  for (const [k, description] of Object.entries(f)) {
+    properties[k] = k === 'actions' ? { type: 'array', description, items: { type: 'string' } } : { type: 'string', description };
+  }
+  return { type: 'object', additionalProperties: false, required: Object.keys(f), properties };
+}
+// The system prompt for a schema-held reply: the JSON template at the end is replaced by plain field descriptions
+// (shown a template, the model copied its labels into the text)
+function forSchema(system, kind) {
+  const cut = system.indexOf('\nReturn ONLY this');
+  const head = cut >= 0 ? system.slice(0, cut) : system;
+  const lines = Object.entries(FIELD_TEXT[kind]).map(([k, d]) => `- ${k}: ${d}`).join('\n');
+  return `${head}\nAnswer in these separate fields. Each field holds only its own text: never write a field's name or a label such as "foresight:" inside a field, and never put one field's text in another.\n${lines}`;
+}
+// Tidy one field: a leading label, another field's label and text after a line break (as models left them,
+// e.g. "...41,568 kg of CO2.\n\nforesight: ..."), and line breaks, real or written as \n
+const LABEL_AFTER_BREAK = /(?:\\n|\r?\n)\s*(insight|foresight|hindsight|actions)\s*:/i;
+function cleanField(v) {
+  let s = String(v == null ? '' : v).trim().replace(/^(insight|foresight|hindsight|actions)\s*:\s*/i, '');
+  const m = s.match(LABEL_AFTER_BREAK);
+  if (m) s = s.slice(0, m.index);
+  return s.replace(/\\n|\r?\n/g, ' ').replace(/\s{2,}/g, ' ').replace(/[\s"',[\]]+$/, '').trim();
+}
+// The reply as the page shows it, or an error when a part is missing
+function shapeReply(kind, parsed, model) {
+  const out = {};
+  for (const k of ['insight', 'foresight', 'hindsight']) {
+    out[k] = cleanField(parsed[k]);
+    if (out[k].length < 15) throw new Error(`Incomplete analysis from the AI model (${k})`);
+  }
+  if (kind === 'vessel') {
+    out.actions = (Array.isArray(parsed.actions) ? parsed.actions : []).map(cleanField).filter(a => a.length >= 10).slice(0, 4);
+    if (!out.actions.length) throw new Error('Incomplete analysis from the AI model (actions)');
+  }
+  return { ...out, source: 'openrouter', model };
+}
+
+// Ask, in two stages (see the top of this file). Resolves the shaped reply; rejects when neither stage works.
+async function ask(kind, system, user, backupTokens) {
+  if (Date.now() < _pausedUntil) throw new Error(`AI paused until ${new Date(_pausedUntil).toISOString()}`);
+  const first = chosenModel();
+  const stop = err => {
+    if (err.kind === 'limit') _pausedUntil = Math.min(err.resetAt || Date.now() + RATE_LIMIT_PAUSE_MS, Date.now() + 24 * 3600e3);
+    return err;
+  };
+  let firstErr;
+  try {
+    const { text, model } = await callOpenRouter(forSchema(system, kind), user,
+      { models: [first], schema: schemaFor(kind), noReasoning: true, maxTokens: 1500, temp: 0.2, timeoutMs: FAST_TIMEOUT_MS });
+    return shapeReply(kind, readJson(text), model);
+  } catch (err) {
+    if (err.kind === 'limit') throw stop(err);
+    firstErr = err;
+  }
+  try {
+    const { text, model } = await callOpenRouter(system, user,
+      { models: BACKUP_MODELS.filter(m => m !== first), maxTokens: backupTokens, temp: 0.2, timeoutMs: BACKUP_TIMEOUT_MS });
+    return shapeReply(kind, readJson(text), model);
+  } catch (err) {
+    if (err.kind === 'limit') stop(err);
+    else if (err.kind === 'busy' && firstErr.kind === 'busy') _pausedUntil = Date.now() + BUSY_PAUSE_MS;
+    throw new Error(`${firstErr.message}; then ${err.message}`);
+  }
 }
 
 // ── System prompts ────────────────────────────────────────────────────────────
@@ -251,8 +400,8 @@ function fallback(type, d) {
     };
   }
   return {
-    insight: 'AI analysis is available when GOOGLE_AI_KEY is configured in the .env file.',
-    foresight: 'MarineAI will provide IMO-grounded emission optimization, OCIMF operational guidance, and SEA monsoon forecasting once the Google AI key is set.',
+    insight: 'AI analysis is available when OPENROUTER_API_KEY is configured (npm run set-ai-key).',
+    foresight: 'MarineAI will provide IMO-grounded emission optimization, OCIMF operational guidance, and SEA monsoon forecasting once the OpenRouter key is set.',
     hindsight: 'Historical benchmarking against CII ratings (A–E), fleet averages, and seasonal baselines will be available with the API key configured.',
     source: 'offline'
   };
@@ -268,14 +417,9 @@ async function generateInsights(type, data) {
   if (!buildPrompt) throw new Error(`Unknown insight type: ${type}`);
 
   if (type === 'vessel') {
-    if (!process.env.GOOGLE_AI_KEY) return vesselFallback(data);
+    if (!hasKey()) return vesselFallback(data);
     try {
-      const text = await callGemini(SYSTEM_VESSEL, buildPrompt(data), { maxTokens: 900, temp: 0.2 });
-      const parsed = JSON.parse(text);
-      if (!parsed.insight || !parsed.foresight || !parsed.hindsight || !Array.isArray(parsed.actions) || !parsed.actions.length) {
-        throw new Error('Incomplete vessel analysis from Gemini');
-      }
-      const result = { ...parsed, source: 'gemini' };
+      const result = await ask('vessel', SYSTEM_VESSEL, buildPrompt(data), 3500);
       cacheSet(cacheKey, result);
       return result;
     } catch (err) {
@@ -284,22 +428,13 @@ async function generateInsights(type, data) {
     }
   }
 
-  if (!process.env.GOOGLE_AI_KEY) {
+  if (!hasKey()) {
     return fallback(type, data);
   }
 
   const isOp = type === 'operation';
   try {
-    const text  = await callGemini(
-      isOp ? SYSTEM_OP : SYSTEM,
-      buildPrompt(data),
-      isOp ? { maxTokens: 320, temp: 0.2 } : {}
-    );
-
-    const match = text.match(/\{[\s\S]*?\}/);
-    if (!match) throw new Error('No JSON block in Gemini response');
-
-    const result = { ...JSON.parse(match[0]), source: 'gemini' };
+    const result = await ask(isOp ? 'operation' : 'general', isOp ? SYSTEM_OP : SYSTEM, buildPrompt(data), 2500);
     cacheSet(cacheKey, result);
     return result;
   } catch (err) {
@@ -309,4 +444,5 @@ async function generateInsights(type, data) {
   }
 }
 
-module.exports = { generateInsights };
+module.exports = { generateInsights, isFreeModel, DEFAULT_MODEL, BACKUP_MODELS, cleanField,
+  _resetPause: () => { _pausedUntil = 0; } };
