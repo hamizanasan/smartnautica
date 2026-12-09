@@ -1,8 +1,8 @@
 require('dotenv').config();
 const express = require('express');
 const expressLayouts = require('express-ejs-layouts');
-const session = require('express-session');
 const cookieSession = require('cookie-session');
+const { sessionSecret } = require('./src/services/sessionSecret');
 const path = require('path');
 const { attachUser } = require('./src/middleware/auth');
 
@@ -19,32 +19,26 @@ app.set('layout extractStyles', true);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-// Sign-in sessions. With SESSION_SECRET set, the session (user id, name, role, email) lives in a signed cookie,
-// so every server instance can read it: on Vercel requests reach different, short-lived instances, and an
-// in-memory session would be lost between them. Without a secret, a signed cookie could be forged with a
-// known key, so sessions stay in this process's memory instead (lost on restart).
+// Sign-in sessions: the session (user id, name, role, email) lives in a cookie signed with the session secret,
+// so any server instance can read it and it survives restarts. The secret comes from SESSION_SECRET, or is made
+// once and kept in a file (src/services/sessionSecret.js); it is never a fixed value, since the code is public.
 const SESSION_MS = 24 * 60 * 60 * 1000;
+const secret = sessionSecret();
+if (secret.source === 'file' && secret.created) console.log(`[session] SESSION_SECRET is not set: made a new session key, kept in ${secret.file}`);
+else if (secret.source === 'file') console.log(`[session] SESSION_SECRET is not set: using the session key kept in ${secret.file}`);
+else if (secret.source === 'memory') console.warn('[session] SESSION_SECRET is not set and the key could not be saved: sign-ins end when the server restarts. Set SESSION_SECRET.');
+if (secret.source !== 'env' && process.env.VERCEL) console.warn('[session] On Vercel set SESSION_SECRET: each instance would otherwise make its own key and sign users out.');
 // On Vercel and Railway, HTTPS ends at the host's proxy: trust it so the cookie can be marked secure
 const behindHttpsProxy = !!(process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT);
-if (process.env.SESSION_SECRET) {
-  if (behindHttpsProxy) app.set('trust proxy', 1);
-  app.use(cookieSession({
-    name: 'sn_session',
-    keys: [process.env.SESSION_SECRET],
-    maxAge: SESSION_MS,
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: behindHttpsProxy,
-  }));
-} else {
-  console.warn('[session] SESSION_SECRET is not set: sessions are kept in memory and lost on restart or across instances');
-  app.use(session({
-    secret: require('crypto').randomBytes(32).toString('hex'),
-    resave: false,
-    saveUninitialized: false,
-    cookie: { maxAge: SESSION_MS }
-  }));
-}
+if (behindHttpsProxy) app.set('trust proxy', 1);
+app.use(cookieSession({
+  name: 'sn_session',
+  keys: [secret.secret],
+  maxAge: SESSION_MS,
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: behindHttpsProxy,
+}));
 
 app.use(attachUser);
 app.use('/', require('./src/routes/index'));
