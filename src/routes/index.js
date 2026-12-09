@@ -304,6 +304,33 @@ router.post('/api/notifications/:id/read', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// Where this server keeps its data, for admins: is the database on the host's volume (kept across redeploys),
+// where the session key comes from, and which commit is running. No secrets.
+router.get('/api/system/status', requireAuth, requireRole('admin'), (req, res) => {
+  const path = require('path');
+  const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH || null;
+  const dbFile = db.name;
+  const host = process.env.RAILWAY_ENVIRONMENT ? 'railway' : process.env.VERCEL ? 'vercel' : 'local';
+  const onVolume = !!volume && path.resolve(dbFile).startsWith(path.resolve(volume));
+  res.json({
+    host,
+    commit: (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7) || null,
+    database: {
+      file: path.basename(dbFile),
+      on_volume: onVolume,
+      volume_mount: volume,
+      kept_across_redeploys: onVolume || host === 'local',
+      counts: {
+        users: db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
+        vessels: db.prepare('SELECT COUNT(*) AS n FROM vessels').get().n,
+        operations: db.prepare('SELECT COUNT(*) AS n FROM sts_operations').get().n,
+      },
+    },
+    session_key: req.app.locals.sessionKeySource,   // env | file | memory
+    uptime_s: Math.round(process.uptime()),
+  });
+});
+
 // MarineAI connection status for admins: whether the key reached the server and is well-formed (never the key
 // itself), the last success and error. ?test=1 also sends one small free request.
 router.get('/api/ai/status', requireAuth, requireRole('admin'), async (req, res) => {

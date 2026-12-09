@@ -24,6 +24,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // once and kept in a file (src/services/sessionSecret.js); it is never a fixed value, since the code is public.
 const SESSION_MS = 24 * 60 * 60 * 1000;
 const secret = sessionSecret();
+app.locals.sessionKeySource = secret.source;
 if (secret.source === 'file' && secret.created) console.log(`[session] SESSION_SECRET is not set: made a new session key, kept in ${secret.file}`);
 else if (secret.source === 'file') console.log(`[session] SESSION_SECRET is not set: using the session key kept in ${secret.file}`);
 else if (secret.source === 'memory') console.warn('[session] SESSION_SECRET is not set and the key could not be saved: sign-ins end when the server restarts. Set SESSION_SECRET.');
