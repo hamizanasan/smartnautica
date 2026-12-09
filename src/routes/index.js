@@ -304,6 +304,14 @@ router.post('/api/notifications/:id/read', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// MarineAI connection status for admins: whether the key reached the server and is well-formed (never the key
+// itself), the last success and error. ?test=1 also sends one small free request.
+router.get('/api/ai/status', requireAuth, requireRole('admin'), async (req, res) => {
+  const { status, liveTest } = require('../services/aiService');
+  const test = req.query.test === '1' ? await liveTest() : undefined;
+  res.json({ ...status(), ...(test ? { live_test: test } : {}) });
+});
+
 // MarineAI insights
 router.post('/api/ai/insights', requireAuth, async (req, res) => {
   try {

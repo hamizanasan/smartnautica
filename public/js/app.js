@@ -508,7 +508,7 @@ function loadAIInsights(containerId, type, data) {
     const isLive = ai.source === 'openrouter';
     const badge = isLive
       ? `<span class="sn-ai-badge sn-ai-badge-live" title="Live analysis via OpenRouter: ${escAI(ai.model)}">${escAI(snModelName(ai.model))} ●</span>`
-      : `<span class="sn-ai-badge sn-ai-badge-offline" title="Rule-based advice: the AI model is not connected">Offline</span>`;
+      : `<span class="sn-ai-badge sn-ai-badge-offline" title="Rule-based advice: ${escAI(ai.offline_reason || 'the AI model is not connected')}">Offline</span>`;
 
     const panel = el.closest('.sn-ai-panel');
     if (panel) {

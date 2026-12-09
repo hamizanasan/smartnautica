@@ -26,9 +26,27 @@ const FAST_TIMEOUT_MS = 30000;
 const BACKUP_TIMEOUT_MS = 45000;
 const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;   // account limit, when OpenRouter gives no reset time
 const BUSY_PAUSE_MS = 60 * 1000;              // every free model's provider busy
-const hasKey = () => !!process.env.OPENROUTER_API_KEY;
+// The key as a host's settings page may hold it: spaces, surrounding quotes or a "Bearer " prefix are dropped
+const KEY_ENV = 'OPENROUTER_API_KEY';
+function readKey() {
+  return String(process.env[KEY_ENV] || '').trim().replace(/^(['"])(.*)\1$/s, '$2').trim().replace(/^Bearer\s+/i, '').trim();
+}
+const hasKey = () => !!readKey();
 
 let _pausedUntil = 0;
+// For /api/ai/status: what happened last, without any secret
+const _last = { ok: null, error: null };
+function noteOk(model) { _last.ok = { at: new Date().toISOString(), model }; }
+function noteError(type, err) {
+  _last.error = { at: new Date().toISOString(), type, kind: err.kind || 'other', message: String(err.message).slice(0, 300) };
+}
+// Why the advice shown is rule-based, in a few words (shown on the Offline badge)
+function offlineReason() {
+  if (!hasKey()) return `no ${KEY_ENV} on the server`;
+  if (Date.now() < _pausedUntil) return `paused until ${new Date(_pausedUntil).toISOString().slice(11, 16)} UTC (free-model limit or providers busy)`;
+  if (_last.error) return /401|User not found|auth/i.test(_last.error.message) ? 'OpenRouter refused the key' : 'the AI models did not answer';
+  return 'the AI models did not answer';
+}
 function chosenModel() {
   const want = (process.env.OPENROUTER_MODEL || '').trim();
   if (!want) return DEFAULT_MODEL;
@@ -56,7 +74,7 @@ function simpleHash(s) {
 //   opts.schema       hold the reply to this JSON schema (structured output); otherwise any JSON object
 //   opts.noReasoning  switch reasoning off (only for models that allow it)
 function callOpenRouter(system, user, opts) {
-  const key = process.env.OPENROUTER_API_KEY;
+  const key = readKey();
   const failed = (kind, msg, extra) => Object.assign(new Error(msg), { kind }, extra);
   if (!key) return Promise.reject(failed('other', 'NO_KEY'));
 
@@ -416,33 +434,58 @@ async function generateInsights(type, data) {
   const buildPrompt = prompts[type];
   if (!buildPrompt) throw new Error(`Unknown insight type: ${type}`);
 
-  if (type === 'vessel') {
-    if (!hasKey()) return vesselFallback(data);
-    try {
-      const result = await ask('vessel', SYSTEM_VESSEL, buildPrompt(data), 3500);
-      cacheSet(cacheKey, result);
-      return result;
-    } catch (err) {
-      console.error('[ai/vessel]', err.message);
-      return vesselFallback(data);
-    }
-  }
-
-  if (!hasKey()) {
-    return fallback(type, data);
-  }
-
+  // Out of signal, over the free limit or no key: the rule-based advice still reaches the bridge, with the reason
+  const offline = () => ({ ...(type === 'vessel' ? vesselFallback(data) : fallback(type, data)), offline_reason: offlineReason() });
+  if (!hasKey()) return offline();
   const isOp = type === 'operation';
+  const [kind, system, tokens] = type === 'vessel' ? ['vessel', SYSTEM_VESSEL, 3500]
+    : isOp ? ['operation', SYSTEM_OP, 2500] : ['general', SYSTEM, 2500];
   try {
-    const result = await ask(isOp ? 'operation' : 'general', isOp ? SYSTEM_OP : SYSTEM, buildPrompt(data), 2500);
+    const result = await ask(kind, system, buildPrompt(data), tokens);
     cacheSet(cacheKey, result);
+    noteOk(result.model);
     return result;
   } catch (err) {
-    // Out of signal or over quota: the rule-based advice still reaches the bridge
+    noteError(type, err);
     console.error(`[ai/${type}]`, err.message);
-    return fallback(type, data);
+    return offline();
   }
 }
 
-module.exports = { generateInsights, isFreeModel, DEFAULT_MODEL, BACKUP_MODELS, cleanField,
-  _resetPause: () => { _pausedUntil = 0; } };
+// For admins (GET /api/ai/status): is the key there and well-formed, what happened last. Never the key itself.
+function status() {
+  const raw = process.env[KEY_ENV];
+  const key = readKey();
+  return {
+    key: {
+      env_name: KEY_ENV,
+      set: raw != null && raw !== '',
+      usable: !!key,
+      looks_like_openrouter_key: /^sk-or-[A-Za-z0-9_-]{20,}$/.test(key),
+      length: key.length,
+      tidied: raw != null && raw !== key,   // spaces, quotes or "Bearer " were removed
+      other_ai_env_names: Object.keys(process.env).filter(n => /OPENROUTER|GOOGLE_AI|GEMINI/i.test(n) && n !== KEY_ENV),
+    },
+    models: { fast: chosenModel(), backups: BACKUP_MODELS.filter(m => m !== chosenModel()) },
+    paused_until: Date.now() < _pausedUntil ? new Date(_pausedUntil).toISOString() : null,
+    last_ok: _last.ok,
+    last_error: _last.error,
+    ready: hasKey() && Date.now() >= _pausedUntil,   // a request would be sent now
+  };
+}
+// One small live request, for the status page's ?test=1 (a free request)
+async function liveTest() {
+  if (!hasKey()) return { ok: false, error: `no ${KEY_ENV} on the server` };
+  const t = Date.now();
+  try {
+    const r = await ask('operation', SYSTEM_OP, 'STS Op #0 TEST — planned. MT A ↔ MT B. LIVE WEATHER → Wind: 12 kn | Wave: 0.8 m | Vis: 8 NM | STS: ✓ GO', 1200);
+    noteOk(r.model);
+    return { ok: true, model: r.model, ms: Date.now() - t };
+  } catch (err) {
+    noteError('test', err);
+    return { ok: false, error: String(err.message).slice(0, 300), ms: Date.now() - t };
+  }
+}
+
+module.exports = { generateInsights, isFreeModel, DEFAULT_MODEL, BACKUP_MODELS, cleanField, status, liveTest, readKey,
+  _resetPause: () => { _pausedUntil = 0; _last.ok = null; _last.error = null; } };

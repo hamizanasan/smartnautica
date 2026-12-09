@@ -8,7 +8,8 @@
 // Covers: register and sign in (captain, crew), sign out; register a vessel; edit a vessel (review, confirm);
 // report position; add crew; create an STS operation with another captain's vessel; partner accepts; crew sees it;
 // start the rendezvous (both routes planned); admin stop order, captains acknowledge, admin resumes; cancel the
-// operation (vessels released); remove the crew member. Exits 1 if any step fails.
+// operation (vessels released); MarineAI (key on the server, a live analysis); remove the crew member.
+// Exits 1 if any step fails.
 // The demo accounts used: siti@smartnautica.com (captain) and admin@smartnautica.com, with the seeded passwords.
 
 const base = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
@@ -228,6 +229,23 @@ async function vesselIdByName(b, name) {
     expect(/cancelled/i.test(page), 'operation not shown as cancelled');
     const va = await (await captain.get(`/api/vessels/${ids.a}`)).json();
     expect(va.status !== 'sts_operation', `vessel still in STS operation (${va.status})`);
+  });
+
+  console.log('\nMarineAI');
+  await step('the server has the OpenRouter key (admin status)', async () => {
+    const r = await admin.get('/api/ai/status');
+    expect(r.status === 200, where(r));
+    const s = await r.json();
+    expect(s.key.usable, `no usable ${s.key.env_name} on the server${s.key.other_ai_env_names.length ? ` (found: ${s.key.other_ai_env_names.join(', ')})` : ''}`);
+    expect(s.key.looks_like_openrouter_key, `${s.key.env_name} is set but does not look like an OpenRouter key (${s.key.length} characters)`);
+    return `key present${s.key.tidied ? ' (spaces or quotes removed)' : ''}; fast model ${s.models.fast}`;
+  });
+  await step('a vessel analysis comes from the AI model, not the offline advice', async () => {
+    const r = await captain.json('/api/ai/insights', { type: 'vessel', data: { vessel_id: ids.a } });
+    const d = await r.json().catch(() => ({}));
+    expect(r.status === 200, `${where(r)} ${d.error || ''}`);
+    expect(d.source === 'openrouter', `offline advice: ${d.offline_reason || 'no reason given'}`);
+    return `${d.model}, ${(d.actions || []).length} actions`;
   });
 
   console.log('\nClean-up');

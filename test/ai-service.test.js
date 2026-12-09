@@ -202,6 +202,53 @@ describe('the reply', () => {
   });
 });
 
+describe('the key as a host may hold it', () => {
+  for (const [what, raw] of [['plain', 'sk-or-v1-abc123'], ['spaces and a line break', '  sk-or-v1-abc123 \n'],
+    ['double quotes', '"sk-or-v1-abc123"'], ['single quotes', "'sk-or-v1-abc123'"], ['a Bearer prefix', 'Bearer sk-or-v1-abc123']]) {
+    test(`${what}: the clean key is sent`, async () => {
+      process.env.OPENROUTER_API_KEY = raw;
+      assert.equal(ai().readKey(), 'sk-or-v1-abc123');
+      await ai().generateInsights('operation', op());
+      assert.equal(calls[0].opts.headers.Authorization, 'Bearer sk-or-v1-abc123');
+    });
+  }
+  test('only spaces or quotes counts as no key', async () => {
+    process.env.OPENROUTER_API_KEY = ' "" ';
+    const r = await ai().generateInsights('operation', op());
+    assert.equal(calls.length, 0);
+    assert.match(r.offline_reason, /no OPENROUTER_API_KEY/);
+  });
+});
+
+describe('why the advice is offline, and the status for admins', () => {
+  test('offline advice says why: a refused key', async () => {
+    replies = [{ status: 401, body: { error: { message: 'User not found.', code: 401 } } }];
+    const r = await ai().generateInsights('operation', op());
+    assert.equal(r.source, 'offline');
+    assert.equal(r.offline_reason, 'OpenRouter refused the key');
+  });
+
+  test('the status shows whether the key arrived and the last error, never the key', async () => {
+    process.env.OPENROUTER_API_KEY = ' "sk-or-v1-' + 'ab'.repeat(32) + '" ';
+    replies = [busy, { error: 'getaddrinfo ENOTFOUND openrouter.ai' }];
+    await ai().generateInsights('operation', op());
+    const s = ai().status();
+    assert.equal(s.key.set, true);
+    assert.equal(s.key.usable, true);
+    assert.equal(s.key.looks_like_openrouter_key, true);
+    assert.equal(s.key.tidied, true);
+    assert.match(s.last_error.message, /ENOTFOUND/);
+    assert.ok(!JSON.stringify(s).includes('abab'), 'the key must never appear in the status');
+  });
+
+  test('a live test reports the model that answered', async () => {
+    const t = await ai().liveTest();
+    assert.equal(t.ok, true);
+    assert.equal(t.model, FAST);
+    assert.deepEqual(ai().status().last_ok.model, FAST);
+  });
+});
+
 describe('free-model limits (HTTP 429)', () => {
   test('this account\'s limit: no backup request, rule-based advice, and no calls until it resets', async () => {
     replies = [limit(Date.now() + 60 * 60 * 1000), chat(GOOD)];
