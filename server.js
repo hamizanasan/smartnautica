@@ -24,15 +24,17 @@ app.use(express.static(path.join(__dirname, 'public')));
 // in-memory session would be lost between them. Without a secret, a signed cookie could be forged with a
 // known key, so sessions stay in this process's memory instead (lost on restart).
 const SESSION_MS = 24 * 60 * 60 * 1000;
+// On Vercel and Railway, HTTPS ends at the host's proxy: trust it so the cookie can be marked secure
+const behindHttpsProxy = !!(process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT);
 if (process.env.SESSION_SECRET) {
-  if (process.env.VERCEL) app.set('trust proxy', 1);   // HTTPS ends at Vercel's proxy; needed for secure cookies
+  if (behindHttpsProxy) app.set('trust proxy', 1);
   app.use(cookieSession({
     name: 'sn_session',
     keys: [process.env.SESSION_SECRET],
     maxAge: SESSION_MS,
     httpOnly: true,
     sameSite: 'lax',
-    secure: !!process.env.VERCEL,
+    secure: behindHttpsProxy,
   }));
 } else {
   console.warn('[session] SESSION_SECRET is not set: sessions are kept in memory and lost on restart or across instances');
