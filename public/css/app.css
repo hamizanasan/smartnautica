@@ -1317,7 +1317,6 @@ body.sn-wx-lock { overflow: hidden; }
 .sn-wx-slider { width: 100%; margin-top: 8px; accent-color: #94a3b8; cursor: pointer; }
 .sn-wx-days { position: relative; height: 16px; font-size: 0.7rem; color: var(--wx-muted); }
 .sn-wx-days span { position: absolute; top: 0; white-space: nowrap; padding-left: 4px; border-left: 1px solid var(--wx-line); }
-
 /* Legend and status */
 .sn-wx-legend {
   position: absolute; left: 16px; bottom: 16px; z-index: 640; width: 260px; padding: 8px 12px 6px;
@@ -1428,8 +1427,7 @@ body.sn-wx-lock { overflow: hidden; }
   .sn-wx-when { flex-direction: row; gap: 8px; align-items: baseline; }
   .sn-wx-when-clock { font-size: 1.05rem; }
   .sn-wx-slider { margin-top: 4px; }
-  .sn-wx-days { display: none; }
-  .sn-wx-legend { bottom: 100px; }
+  .sn-wx-days { display: none; }  .sn-wx-legend { bottom: 100px; }
   .sn-wx-menu { max-height: calc(100% - 200px); }
 }
 @media (max-width: 720px) { .sn-wx-embed { height: 78vh; min-height: 480px; } }

@@ -4,6 +4,7 @@
 // and every finished route is verified clear of them before it is returned.
 const M = require('./landMask');
 const { getWeatherField } = require('./weatherField');
+const { HOURS: FORECAST_HOURS } = require('./forecastGrid');
 const storm = require('./stormAvoidance');
 
 const R_NM = 3440.065;
@@ -395,7 +396,8 @@ async function planRoute(vessel, to, hazards = []) {
   const field = await getWeatherField(boundsOf([[from.lat, from.lng], [to.lat, to.lng]], 1.5));
   const kn = vessel.max_speed_knots * SERVICE_SPEED_RATIO;
   const r = route(from, { ...to, label: 'the rendezvous point' }, ...legModels(field, hazards, from, kn));
-  return { route: r, speed_kn: kn, hours: r.hoursAt(kn), weather_source: field.source };
+  const hours = r.hoursAt(kn);
+  return { route: r, speed_kn: kn, hours, weather_source: field.source, beyond_forecast: hours > FORECAST_HOURS };
 }
 
 // a, b: vessel rows (current_lat/lng); goal: {lat, lng} or null to place it on the sea path between them
@@ -439,7 +441,9 @@ async function planRendezvous({ a, b, goal, hazards = [] }) {
       source: goalPt.source,
       snapped_nm: snap.snapped ? haversineNM(goalPt.lat, goalPt.lng, snap.lat, snap.lng) : 0
     },
-    weather: { source: field.source, max_wind_kn: field.maxWind, max_wave_m: field.maxWave },
+    // Past forecast_hours a leg is costed with the final forecast hour; beyond_forecast says when that happened
+    weather: { source: field.source, max_wind_kn: field.maxWind, max_wave_m: field.maxWave,
+      forecast_hours: FORECAST_HOURS, beyond_forecast: Math.max(tA, tB) > FORECAST_HOURS },
     arrival_hours: arrival,
     legs: [
       { vessel: a, route: legA, ...jitPlan(a, sA, tA, arrival) },

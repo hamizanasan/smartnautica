@@ -93,6 +93,9 @@
               </tbody>
             </table>
           </div>
+          <% legs.filter(function(l){ return +l.estimated_travel_hours > forecastHours; }).forEach(function(l) { %>
+            <div style="margin-top:8px;font-size:0.875rem;color:#fcd34d"><strong><%= l.vessel_name %>:</strong> the <%= (+l.estimated_travel_hours).toFixed(0) %> h voyage runs past the <%= forecastHours / 24 %>-day forecast. Its last <%= (+l.estimated_travel_hours - forecastHours).toFixed(0) %> h were planned with the final forecast hour; re-plan nearer the time.</div>
+          <% }); %>
           <% legs.filter(function(l){ return l.hazard_note; }).forEach(function(l) { %>
             <div style="margin-top:8px;font-size:0.875rem;color:#fca5a5"><strong><%= l.vessel_name %>:</strong> <%= l.hazard_note %></div>
           <% }); %>
@@ -109,7 +112,7 @@
 
     <div>
       <div class="sn-card" style="padding:1rem;margin-bottom:1rem">
-        <div style="font-size:0.8rem;font-weight:600;color:white;margin-bottom:0.75rem">Operation Zone — routes over the 72-hour forecast</div>
+        <div style="font-size:0.8rem;font-weight:600;color:white;margin-bottom:0.75rem">Operation Zone — routes over the 7-day forecast</div>
         <div id="operationMap" class="sn-wx sn-wx-card" data-wx-mount data-wx-mode="op" data-wx-op="<%= op.id %>"
           data-lat="<%= op.rendezvous_lat || 5.28 %>"
           data-lng="<%= op.rendezvous_lng || 115.24 %>"

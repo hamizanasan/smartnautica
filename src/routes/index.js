@@ -96,7 +96,6 @@ router.get('/api/vessels', requireAuth, vesselController.allForMap);
 router.get('/api/vessels/:id', requireAuth, vesselController.apiSingle);
 router.get('/api/locations', requireAuth, operationController.apiLocations);
 router.get('/api/weather', requireAuth, weatherController.apiWeather);
-router.get('/api/forecast', requireAuth, weatherController.apiForecast);
 router.get('/api/weather/grid', requireAuth, weatherController.apiForecastGrid);
 router.post('/api/emissions/calculate', requireAuth, emissionController.apiCalc);
 

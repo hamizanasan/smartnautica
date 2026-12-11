@@ -8,6 +8,7 @@ const storm = require('../services/stormAvoidance');
 const typhoons = require('../services/typhoonService');
 const typhoonMargin = require('../services/typhoonMargin');
 const stageGate = require('../services/stageGate');
+const forecastGrid = require('../services/forecastGrid');
 
 const MAX_CARGO_MT = 600000;   // largest ULCC deadweight
 const MAX_SNAP_CELLS = 2;      // a named zone may sit within about 3 NM of the coastline grid
@@ -260,6 +261,7 @@ const operationController = {
       extraHead: '<link rel="stylesheet" href="/css/sts.css">',
       op, legs, hazards, routeNote: routeNote(legs, hazards), timeScale: TIME_SCALE, weather, emission,
       exclusionNm: storm.exclusionNm,
+      forecastHours: forecastGrid.HOURS,
       typhoonLimits: { ...storm.RADIUS, fraction: typhoons.FRACTION, maxZones: typhoons.MAX_ZONES, nearGap: typhoons.NEAR_GAP_NM,
         rule: typhoonMargin.RULE, input: typhoonMargin.INPUT, transferH: typhoons.TRANSFER_ALLOWANCE_H },
       typhoonView: typhoonView(op, hazards),

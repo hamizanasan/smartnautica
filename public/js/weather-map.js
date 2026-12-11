@@ -134,11 +134,23 @@ const SNWeather = (() => {
       fields.u[i] = -s * Math.sin(d);
       fields.v[i] = -s * Math.cos(d);
     }
-    return { ...j, N, F, fields, maxHour: (F - 1) * j.frame_hours };
+    // Frame hours after the first frame: every 3 h for three days, then every 6 h (steps need not be even)
+    const hours = j.times.map(t => Math.round((t - j.times[0]) / 3600000));
+    const maxHour = hours[F - 1];
+    return { ...j, N, F, fields, hours, maxHour, confident: Math.min(maxHour, j.confident_hours ?? maxHour) };
+  }
+
+  // The two frames around an hour and how far between them it falls
+  function frameSpan(g, hour) {
+    const h = clamp(hour, 0, g.maxHour);
+    let i0 = 0;
+    while (i0 < g.F - 2 && g.hours[i0 + 1] <= h) i0++;
+    const i1 = Math.min(g.F - 1, i0 + 1), span = g.hours[i1] - g.hours[i0];
+    return { i0, i1, a: span ? clamp((h - g.hours[i0]) / span, 0, 1) : 0 };
   }
 
   function frameAt(g, hour) {
-    const f = clamp(hour / g.frame_hours, 0, g.F - 1), i0 = Math.floor(f), i1 = Math.min(g.F - 1, i0 + 1), a = f - i0;
+    const { i0, i1, a } = frameSpan(g, hour);
     const out = { hour, time: g.times[0] + hour * 3600000 };
     for (const k of KEYS) {
       const src = g.fields[k], dst = new Float32Array(g.N);
@@ -552,9 +564,10 @@ const SNWeather = (() => {
         st.playing = null;
       } else {
         if (st.hour >= st.grid.maxHour) setHour(0);
+        // Hour by hour through the confident days, then 3 h at a time so the week plays in about 40 s
         st.playing = setInterval(() => {
           if (st.hour >= st.grid.maxHour) { togglePlay(); return; }
-          setHour(st.hour + 1);
+          setHour(st.hour + (st.hour < st.grid.confident ? 1 : 3));
         }, 450);
       }
       btn.setAttribute('aria-label', st.playing ? 'Pause forecast' : 'Play forecast');
@@ -873,7 +886,7 @@ const SNWeather = (() => {
       root.dispatchEvent(new CustomEvent('wx:pick', { detail: { lat, lng, zone: zone || null, safety: w ? stsClass(w) : null, weather: w } }));
     }
 
-    // ── Point forecast popup with a 72-hour wind and wave trace ──
+    // ── Point forecast popup with a 7-day wind and wave trace ──
     function openPointPopup(latlng, zone) {
       if (!st.grid) return;
       const { lat, lng } = latlng;
@@ -919,12 +932,17 @@ const SNWeather = (() => {
       const yW = v => top + plotH - v / maxWind * plotH, yH = v => top + plotH - v / maxWave * plotH;
       const line = (pts, y, key) => pts.map((s, i) => `${i ? 'L' : 'M'}${x(s.h).toFixed(1)} ${y(s[key]).toFixed(1)}`).join(' ');
       const days = [];
+      // Seven day ticks; labels on every other day so the short names never collide at this width
+      let dayN = 0;
       for (let h = 0; h <= st.grid.maxHour; h++) {
         const t = st.grid.times[0] + h * 3600000;
-        if (clockMYT(t) === '00:00') days.push(`<line x1="${x(h)}" x2="${x(h)}" y1="${top}" y2="${top + plotH}" class="sn-wx-spark-grid"/><text x="${x(h) + 3}" y="${H - 5}" class="sn-wx-spark-txt">${fmtTime(t, { weekday: 'short' })}</text>`);
+        if (clockMYT(t) !== '00:00') continue;
+        days.push(`<line x1="${x(h)}" x2="${x(h)}" y1="${top}" y2="${top + plotH}" class="sn-wx-spark-grid"/>`);
+        if (dayN++ % 2 === 0 && x(h) < W - 22) days.push(`<text x="${x(h) + 3}" y="${H - 5}" class="sn-wx-spark-txt">${fmtTime(t, { weekday: 'short' })}</text>`);
       }
+      const span = Math.round(st.grid.maxHour / 24);
       return `
-        <svg class="sn-wx-spark" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="72-hour forecast: wind up to ${Math.round(maxWind)} knots, waves up to ${maxWave.toFixed(1)} metres">
+        <svg class="sn-wx-spark" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${span}-day forecast: wind up to ${Math.round(maxWind)} knots, waves up to ${maxWave.toFixed(1)} metres">
           ${days.join('')}
           <path d="${line(series, yW, 'wind')}" class="sn-wx-spark-wind"/>
           ${waves.length > 1 ? `<path d="${line(waves, yH, 'wave')}" class="sn-wx-spark-wave"/>` : ''}
@@ -1042,15 +1060,26 @@ const SNWeather = (() => {
 
     function renderDays() {
       const g = st.grid, out = [];
+      const el = $('.sn-wx-days');
       const firstMidnight = Array.from({ length: 25 }, (_, h) => h).find(h => clockMYT(g.times[0] + h * 3600000) === '00:00');
+      // A week of labels: full dates when a day is wide enough, weekday names when narrower, every other day on phones
+      const perDay = (el.clientWidth || 600) / (g.maxHour / 24);
+      const label = t => perDay >= 84 ? dayMYT(t) : fmtTime(t, { weekday: 'short' });
+      const every = perDay >= 36 ? 1 : 2;
+      let n = 0;
       for (let h = 0; h <= g.maxHour; h++) {
         const t = g.times[0] + h * 3600000;
         // Today's label only when there is room before the next midnight
-        if (h === 0 ? firstMidnight === 0 || firstMidnight > 12 : clockMYT(t) === '00:00') out.push(`<span style="left:${(h / g.maxHour * 100).toFixed(2)}%">${dayMYT(t)}</span>`);
+        if (!(h === 0 ? firstMidnight === 0 || firstMidnight > 12 : clockMYT(t) === '00:00')) continue;
+        if (n++ % every === 0 && h / g.maxHour < 0.97) out.push(`<span style="left:${(h / g.maxHour * 100).toFixed(2)}%">${label(t)}</span>`);
       }
-      $('.sn-wx-days').innerHTML = out.join('');
+      el.innerHTML = out.join('');
     }
-
+    let daysWidth = 0;
+    window.addEventListener('resize', () => {
+      const w = $('.sn-wx-days').clientWidth;
+      if (st.grid && w !== daysWidth) { daysWidth = w; renderDays(); }
+    });
     function loadFleet() {
       return Promise.all([
         mode === 'op' ? Promise.resolve([]) : fetch('/api/vessels').then(r => r.ok ? r.json() : []),
@@ -1185,7 +1214,7 @@ const SNWeather = (() => {
     const overlay = (key, label) => `<label class="sn-wx-check"><input type="checkbox" data-overlay="${key}"><span>${label}</span></label>`;
     return `
       <div class="sn-wx-map" aria-label="Weather forecast map"></div>
-      <div class="sn-wx-loading" role="status">Loading 72-hour forecast…</div>
+      <div class="sn-wx-loading" role="status">Loading 7-day forecast…</div>
 
       <button type="button" class="sn-wx-menu-toggle" data-act="menu" aria-expanded="false">${svgIcon('<path d="M4 6h16M4 12h16M4 18h16"/>')}<span>Layers</span></button>
       <nav class="sn-wx-menu" aria-label="Map layers">
@@ -1221,8 +1250,7 @@ const SNWeather = (() => {
           <button type="button" class="sn-wx-step" data-act="next" aria-label="One hour later">${svgIcon('<path d="M9 6l6 6-6 6"/>', 18)}</button>
           <button type="button" class="sn-wx-now" data-act="now">Now</button>
         </div>
-        <input type="range" class="sn-wx-slider" min="0" max="72" step="1" value="0" aria-label="Forecast hour">
-        <div class="sn-wx-days" aria-hidden="true"></div>
+        <input type="range" class="sn-wx-slider" min="0" max="168" step="1" value="0" aria-label="Forecast hour">        <div class="sn-wx-days" aria-hidden="true"></div>
       </div>
 
       <div class="sn-wx-legend" hidden></div>

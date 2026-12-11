@@ -195,7 +195,7 @@ const weatherController = {
     });
   },
 
-  // Gridded 72-hour forecast for the interactive weather map
+  // Gridded 7-day forecast for the interactive weather map (point forecasts come from this same grid)
   async apiForecastGrid(req, res) {
     try {
       res.set('Cache-Control', 'private, max-age=300');
@@ -203,51 +203,6 @@ const weatherController = {
     } catch (err) {
       console.error('[forecast grid]', err);
       res.status(500).json({ error: err.message });
-    }
-  },
-
-  async apiForecast(req, res) {
-    const lat = parseFloat(req.query.lat) || 5.28;
-    const lng = parseFloat(req.query.lng) || 115.24;
-
-    try {
-      const [weatherFc, marineFc] = await Promise.all([
-        fetchJSON(
-          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
-          `&hourly=windspeed_10m,winddirection_10m,visibility,weathercode` +
-          `&wind_speed_unit=kn&forecast_days=3&timezone=auto`
-        ),
-        fetchJSON(
-          `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lng}` +
-          `&hourly=wave_height,swell_wave_height&forecast_days=3`
-        )
-      ]);
-
-      const times = weatherFc.hourly.time;
-      const forecast = [];
-      for (let i = 0; i < times.length; i += 6) {
-        const ws = +(weatherFc.hourly.windspeed_10m[i] ?? 0).toFixed(1);
-        const wh = +(marineFc.hourly.wave_height[i] ?? 0).toFixed(2);
-        const visM = weatherFc.hourly.visibility[i] ?? 10000;
-        const wcode = weatherFc.hourly.weathercode[i] ?? 0;
-        const metrics = deriveMetrics(ws, wh, visM, wcode);
-        forecast.push({
-          hour: i,
-          timestamp: times[i],
-          windSpeed: ws,
-          waveHeight: wh,
-          ...metrics
-        });
-      }
-      res.json(forecast);
-    } catch (_) {
-      // Fallback: synthetic 6-hour steps
-      const fallback = [];
-      for (let h = 0; h < 72; h += 6) {
-        const s = simulateWeather(lat, lng);
-        fallback.push({ hour: h, timestamp: new Date(Date.now() + h * 3600000).toISOString(), ...s });
-      }
-      res.json(fallback);
     }
   }
 };

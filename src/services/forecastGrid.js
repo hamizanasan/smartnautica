@@ -9,9 +9,15 @@ const STEP = 1.5;
 const ROWS = Math.round((BBOX.latMax - BBOX.latMin) / STEP) + 1;
 const COLS = Math.round((BBOX.lngMax - BBOX.lngMin) / STEP) + 1;
 const N = ROWS * COLS;
-const HOURS = 72;
+// Seven days ahead (Open-Meteo's default length). The first three days are the high-confidence part used for
+// STS decisions; days 4 to 7 serve voyage routing and planning, and the map marks them as lower confidence.
+const HOURS = 168;
+const CONFIDENT_HOURS = 72;
 const FRAMES = HOURS + 1;
-// 170 points × 2 APIs = 340 Open-Meteo calls per refresh (free tier: 600/min, 10 000/day)
+// Whole days covering the current hour plus HOURS (Open-Meteo days start at 00:00 GMT)
+const FORECAST_DAYS = Math.ceil(HOURS / 24) + 1;
+// 170 points × 2 APIs = 340 Open-Meteo calls per refresh (free tier: 600/min, 5 000/h, 10 000/day). Eight days
+// stays under the 2-week mark past which Open-Meteo counts one location as more than one call.
 const LIVE_TTL = 60 * 60 * 1000;
 const FALLBACK_TTL = 5 * 60 * 1000;
 const CACHE_FILE = path.join(__dirname, '../../data/forecast-cache.json');
@@ -43,7 +49,7 @@ function emptyFields() {
 async function fetchLive() {
   const lats = [], lngs = [];
   for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) { lats.push(latOf(i)); lngs.push(lngOf(j)); }
-  const q = `latitude=${lats.join(',')}&longitude=${lngs.join(',')}&forecast_days=4&timeformat=unixtime&timezone=GMT`;
+  const q = `latitude=${lats.join(',')}&longitude=${lngs.join(',')}&forecast_days=${FORECAST_DAYS}&timeformat=unixtime&timezone=GMT`;
   const [wx, mx] = await Promise.all([
     getJSON(`https://api.open-meteo.com/v1/forecast?${q}&hourly=${Object.keys(ATMOS).join(',')}&wind_speed_unit=kn`),
     getJSON(`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=${Object.keys(MARINE).join(',')}`)
@@ -108,6 +114,8 @@ function loadCache() {
   try {
     const raw = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
     if (Date.now() - raw.fetched > LIVE_TTL) return null;
+    // A cache from a different horizon or grid (the old 72-hour one) is fetched again
+    if (FIELDS.some(f => !raw.fields[f] || raw.fields[f].length !== FRAMES * N)) return null;
     const fields = Object.fromEntries(FIELDS.map(f => [f, Float32Array.from(raw.fields[f], v => v == null ? NaN : v)]));
     return { ...raw, fields };
   } catch { return null; }
@@ -160,13 +168,20 @@ function sampler(g) {
   };
 }
 
-// Three-hourly frames for the browser map (it interpolates the hours in between)
+// Frames for the browser map, which interpolates the hours in between: every 3 h for the confident first three
+// days, then every 6 h to the end of the week, which keeps the download small (about 1.6 × the old 3-day grid)
+const NEAR_STEP = 3, FAR_STEP = 6;
+function clientFrameHours(offset) {
+  const out = [];
+  for (let rel = 0; rel <= HOURS - offset; rel += rel < CONFIDENT_HOURS ? NEAR_STEP : FAR_STEP) out.push(rel);
+  return out;
+}
+
 async function clientGrid() {
   const g = await getGrid();
-  const frameStep = 3;
   const offset = Math.min(HOURS, Math.floor((Date.now() - g.start) / 3600000));
-  const frames = [];
-  for (let h = offset; h <= HOURS; h += frameStep) frames.push(h);
+  const hours = clientFrameHours(offset);   // hours after the first frame
+  const frames = hours.map(rel => offset + rel);
   const fields = {};
   for (const f of FIELDS) {
     const out = [];
@@ -184,10 +199,12 @@ async function clientGrid() {
     model: g.source === 'live' ? 'Open-Meteo best match (ECMWF / GFS / ICON blend) + Open-Meteo Marine' : 'Seasonal simulation (Open-Meteo unreachable)',
     fetched: g.fetched,
     bbox: BBOX, step: STEP, rows: ROWS, cols: COLS,
-    frame_hours: frameStep,
+    frame_hours: NEAR_STEP,                 // step of the first frames (older clients)
+    hours,                                  // hour of every frame after the first; steps widen after day 3
+    confident_hours: CONFIDENT_HOURS,       // beyond this the map marks the forecast as lower confidence
     times: frames.map(h => g.start + h * 3600000),
     fields
   };
 }
 
-module.exports = { BBOX, STEP, ROWS, COLS, HOURS, getGrid, sampler, clientGrid };
+module.exports = { BBOX, STEP, ROWS, COLS, HOURS, CONFIDENT_HOURS, FORECAST_DAYS, getGrid, sampler, clientGrid, clientFrameHours };
